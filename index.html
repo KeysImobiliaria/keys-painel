@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Keys · Check-ins diários</title>
+<link rel="icon" href="https://www.keysimobiliaria.com/image/67e1ed1cbad8a9ba6b1a4623/favicon-16.png">
+<meta name="theme-color" content="#003738">
+<script>window.KEYS_API = "https://script.google.com/macros/s/AKfycbyjOxlwWwyaQYA9h5AkdJ6b8xK2ZIRxoiNfW8d1eQIOpeTymQBpgN2MGzBK9RxNnG_C/exec";</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Identidade Keys (keysimobiliaria.com): verde-petróleo, dourado, creme,
+     Instrument Serif nos títulos (com palavra em itálico) e Inter Tight no texto */
+  :root {
+    --verde: #003738; --verde-2: #0F4344; --verde-3: #134B4C; --ouro: #C5A369; --ouro-2: #D2A367; --ouro-esc: #8C6A35;
+    --creme: #F7F3EC; --creme-2: #EFE8DC; --tinta: #003738; --suave: #5C6E6E; --linha: #E6DED0; --cartao: #FFFFFF;
+    --ok: #1E6B3A; --ok-bg: #E3F1E5; --urg: #9B1C1C; --urg-bg: #F9E1DE;
+    --lar: #8A5300; --lar-bg: #FBE7CF; --pen: #7A5A12; --pen-bg: #F6EDD8; --azul: #0F4344; --azul-bg: #E1ECEC;
+    --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+    --sans: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--creme); color: var(--tinta); font: 15px/1.5 var(--sans); }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 0 16px; }
+  #app { padding-bottom: 96px; }
+
+  /* barra do topo */
+  .barra { background: #fff; border-bottom: 1px solid var(--linha); }
+  .barra .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { height: 32px; width: auto; display: block; }
+  .logo-txt { font-family: var(--serif); font-size: 28px; color: var(--verde); line-height: 1; }
+  .sair { font: inherit; font-size: 13px; font-weight: 600; color: var(--verde); background: none; border: 1px solid var(--linha);
+    border-radius: 100px; padding: 7px 16px; cursor: pointer; }
+
+  /* faixa verde */
+  .hero { background: radial-gradient(120% 140% at 100% 0%, #0F4344 0%, var(--verde) 55%); color: #fff; padding: 26px 0 22px; }
+  .eyebrow { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 600; letter-spacing: .18em;
+    text-transform: uppercase; color: var(--ouro); }
+  .eyebrow::before { content: ""; width: 22px; height: 1px; background: currentColor; }
+  .hero h1 { font-family: var(--serif); font-weight: 400; font-size: 40px; line-height: 1.04; margin: 12px 0 0; letter-spacing: -.005em; }
+  em { font-style: italic; }
+  .hero h1 em { color: var(--ouro-2); }
+  .hero .sub { font-size: 13px; color: rgba(255,255,255,.72); margin-top: 10px; }
+  .stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 20px; border-top: 1px solid rgba(197,163,105,.35); }
+  .stats div { padding: 14px 6px 0 12px; border-left: 1px solid rgba(197,163,105,.25); }
+  .stats div:first-child { border-left: 0; padding-left: 0; }
+  .stats b { display: block; font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1; color: var(--ouro-2); }
+  .stats span { display: block; margin-top: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.66); }
+
+  /* abas */
+  .abas { position: sticky; top: 0; z-index: 5; background: var(--creme); padding: 14px 0 6px; }
+  .abas .trilho { display: flex; gap: 4px; background: #fff; border: 1px solid var(--linha); border-radius: 100px; padding: 4px; }
+  .abas button { flex: 1; border: 0; border-radius: 100px; padding: 9px 4px; font: inherit; font-size: 13.5px; font-weight: 600;
+    background: none; color: var(--verde); cursor: pointer; white-space: nowrap; }
+  .abas button.ativa { background: var(--verde); color: #fff; }
+
+  /* títulos de seção */
+  .secao { margin: 26px 0 12px; }
+  .secao .eyebrow { color: var(--ouro-esc); }
+  h2 { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.1; margin: 6px 0 0; display: flex;
+    justify-content: space-between; align-items: baseline; gap: 10px; }
+  h2 small { font-family: var(--sans); font-weight: 600; color: var(--suave); font-size: 13px; white-space: nowrap; }
+  .obs { font-size: 12.5px; color: var(--suave); margin: 8px 0 0; }
+
+  /* cartões */
+  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 20px; padding: 16px; margin-bottom: 10px;
+    position: relative; overflow: hidden; }
+  .cartao.urgente::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--urg); }
+  .cartao.feito { background: #FBFAF6; }
+  .cabeca { display: flex; align-items: center; gap: 12px; }
+  .num { font-family: var(--serif); font-size: 30px; line-height: 1; color: var(--ouro); min-width: 34px; }
+  .cabeca .meio { flex: 1; min-width: 0; }
+  .linha1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .cod { font-size: 19px; font-weight: 700; letter-spacing: .01em; }
+  .end { font-size: 13px; color: var(--suave); margin-top: 1px; }
+  .info { font-size: 13.5px; margin-top: 8px; }
+  .pessoa-tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--verde); background: var(--creme-2);
+    border-radius: 100px; padding: 3px 10px; margin-top: 8px; }
+  .pessoa-tag.vazia { color: var(--urg); background: var(--urg-bg); }
+  .selo { font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 100px; white-space: nowrap; }
+  .s-troca { background: var(--urg-bg); color: var(--urg); }
+  .s-saida { background: var(--lar-bg); color: var(--lar); }
+  .s-pendente { background: var(--pen-bg); color: var(--pen); }
+  .s-conferir { background: #EEF0F0; color: #3E4E4E; }
+  .s-ocupado { background: var(--azul-bg); color: var(--azul); }
+  .s-limpo { background: var(--ok-bg); color: var(--ok); }
+  .s-inativo { background: #F1F1EE; color: #80868B; }
+  .tag { display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 600; background: var(--azul-bg); color: var(--azul); padding: 2px 9px; border-radius: 100px; margin-left: 4px; }
+
+  /* enxoval por imóvel */
+  .rotulo { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ouro-esc); margin: 14px 0 6px; }
+  .mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .mini div { background: var(--creme); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+  .mini b { display: block; font-size: 18px; line-height: 1.2; font-weight: 700; color: var(--verde); }
+  .mini span { display: block; font-size: 11.5px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini .falta b { color: var(--urg); }
+
+  /* quadro do total de enxoval */
+  .enxoval { background: var(--verde); color: #fff; border-radius: 24px; padding: 20px 20px 16px; margin: 4px 0 10px; }
+  .enxoval h3 { font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.1; margin: 8px 0 4px; }
+  .enxoval h3 em { color: var(--ouro-2); }
+  .enxoval .grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
+  .enxoval .grade div { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(197,163,105,.28); min-width: 0; }
+  .enxoval .grade div:nth-child(even) { padding-left: 14px; border-left: 1px solid rgba(197,163,105,.28); }
+  .enxoval .grade b { font-family: var(--serif); font-weight: 400; font-size: 38px; line-height: 1; color: var(--ouro-2); min-width: 44px; }
+  .enxoval .grade span { font-size: 13px; line-height: 1.25; color: rgba(255,255,255,.85); }
+  .enxoval .alerta { margin: 10px 0 0; font-size: 12.5px; color: #F6D9A8; }
+  .enxoval .nota { margin: 8px 0 0; font-size: 12px; color: rgba(255,255,255,.6); }
+
+  /* botões */
+  .btn { display: block; width: 100%; border: 0; border-radius: 100px; padding: 14px; margin-top: 14px; font: inherit; font-weight: 600;
+    font-size: 16px; cursor: pointer; background: var(--verde-2); color: #fff; letter-spacing: .01em; }
+  .btn.ouro { background: var(--ouro); color: var(--verde); }
+  .btn.claro { background: #fff; color: var(--verde); border: 1px solid var(--linha); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .dupla { display: flex; gap: 8px; } .dupla .btn { margin-top: 10px; }
+  .pergunta { margin-top: 14px; font-size: 14px; font-weight: 600; }
+  .link { background: none; border: 0; color: var(--ouro-esc); font: inherit; font-weight: 700; cursor: pointer; padding: 6px 0; }
+  .feito-linha { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ok); font-weight: 600; }
+
+  /* listas */
+  .lista { background: var(--cartao); border: 1px solid var(--linha); border-radius: 20px; overflow: hidden; }
+  .lista .lin { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--linha); font-size: 14px; }
+  .lista .lin:last-child { border-bottom: 0; }
+  .lista .meta { font-size: 12px; color: var(--suave); text-align: right; }
+  .lista .esq { min-width: 0; }
+  .vazio { background: var(--cartao); border: 1px dashed #D9CFBD; border-radius: 20px; padding: 24px 20px; text-align: center; color: var(--suave); }
+  .vazio b { display: block; font-family: var(--serif); font-weight: 400; font-size: 24px; color: var(--verde); margin-bottom: 4px; }
+
+  /* distribuição */
+  .painel-auto { background: var(--cartao); border: 1px solid var(--linha); border-radius: 20px; padding: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--verde); color: var(--verde); background: #fff;
+    border-radius: 100px; padding: 7px 14px; cursor: pointer; }
+  .chip.on { background: var(--verde); color: #fff; }
+  .chip small { font-weight: 500; opacity: .75; }
+  .pessoa { background: var(--cartao); border: 1px solid var(--linha); border-radius: 20px; padding: 16px; margin-bottom: 10px; }
+  .pessoa .nome { font-family: var(--serif); font-size: 26px; line-height: 1.1; }
+  .pessoa .cont { font-size: 12.5px; font-weight: 600; color: var(--suave); }
+  .codigos { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .codigos span { font-size: 12.5px; font-weight: 600; background: var(--creme); border-radius: 100px; padding: 3px 10px; }
+  .codigos span.ok { background: var(--ok-bg); color: var(--ok); }
+  .lin select { width: 50%; max-width: 220px; flex: none; font-size: 14px; padding: 9px 12px; border-radius: 100px; }
+  .lin select.vazio-sel { border-color: #E9B7B0; color: var(--urg); }
+
+  /* formulário */
+  input, select { width: 100%; font: inherit; font-size: 17px; padding: 13px 14px; border: 1px solid #DDD5C6; border-radius: 12px; background: #fff; color: var(--tinta); }
+  input:focus, select:focus { outline: 2px solid var(--ouro); outline-offset: 1px; }
+  label { display: block; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); margin: 18px 0 6px; }
+  .login { background: var(--cartao); border: 1px solid var(--linha); border-radius: 24px; padding: 22px; margin-top: 22px; }
+  .erro-txt { color: var(--urg); font-size: 13px; margin: 10px 0 0; }
+  .aviso { background: var(--pen-bg); color: var(--pen); border: 1px solid #EBDDB8; border-radius: 16px; padding: 11px 14px; margin: 14px 0 0; font-size: 14px; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--verde); color: #fff;
+    padding: 12px 18px; border-radius: 100px; font-size: 14px; display: none; gap: 14px; align-items: center; z-index: 20;
+    max-width: calc(100% - 32px); box-shadow: 0 10px 28px rgba(0,55,56,.3); }
+  .toast button { background: none; border: 0; color: var(--ouro-2); font: inherit; font-weight: 700; cursor: pointer; }
+  .carregando { text-align: center; color: var(--suave); padding: 40px 0; }
+  .rodape { text-align: center; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #9AA5A5; margin: 34px 0 0; }
+</style>
+</head>
+<body>
+<div class="barra"><div class="wrap">
+  <img class="logo" src="https://www.keysimobiliaria.com/media/67c9f34de76909c87e4d6a96/md" alt="Keys"
+    onerror="this.outerHTML='&lt;span class=&quot;logo-txt&quot;&gt;Keys&lt;/span&gt;'">
+  <button class="sair" id="sair" style="display:none">Sair</button>
+</div></div>
+<section class="hero"><div class="wrap">
+  <div class="eyebrow" id="eyebrow">Administrativo · Check-ins diários</div>
+  <h1 id="titulo">Área da <em>equipe</em></h1>
+  <div class="sub" id="sub"></div>
+  <div class="stats" id="stats" style="display:none"></div>
+</div></section>
+<div class="wrap" id="app"><div class="carregando">Carregando…</div></div>
+<div class="toast" id="toast"><span id="toast-txt"></span><button id="toast-btn"></button></div>
+
+<script>
+var estado = { token: null, dados: null, aba: null, confirmando: null, ocupado: null, busca: '', trabalham: null };
+var CHAVE = 'keysLimpezaToken';
+
+function lerToken() { try { return localStorage.getItem(CHAVE); } catch (e) { return null; } }
+function salvarToken(t) { try { if (t) localStorage.setItem(CHAVE, t); else localStorage.removeItem(CHAVE); } catch (e) {} }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function $(id) { return document.getElementById(id); }
+function dois(n) { return (n < 9 ? '0' : '') + (n + 1); }
+
+function chamar(fn, args, ok) {
+  var falha = function () {
+    estado.ocupado = null; estado.confirmando = null;
+    mostrarToast('Sem conexão com o sistema. Tente de novo.', null);
+    if (estado.dados) render();
+  };
+  // fora do Google (GitHub Pages): fala com o Apps Script pelo link /exec
+  if (window.KEYS_API) {
+    fetch(window.KEYS_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: fn, args: args }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (r && r.erroServidor) falha(); else ok(r); }, falha);
+    return;
+  }
+  var r = google.script.run.withSuccessHandler(ok).withFailureHandler(falha);
+  r[fn].apply(r, args);
+}
+
+function classeStatus(s) {
+  return { 'Troca hoje': 's-troca', 'Saída hoje': 's-saida', 'Limpeza pendente': 's-pendente', 'A conferir': 's-conferir',
+    'Ocupado': 's-ocupado', 'Limpo': 's-limpo', 'Inativo no Stays': 's-inativo' }[s] || 's-conferir';
+}
+function selo(texto, status) { return '<span class="selo ' + classeStatus(status || texto) + '">' + esc(texto) + '</span>'; }
+function secao(eyebrow, titulo, extra) {
+  return '<div class="secao"><div class="eyebrow">' + esc(eyebrow) + '</div><h2><span>' + titulo + '</span>' + (extra ? '<small>' + extra + '</small>' : '') + '</h2></div>';
+}
+function cabecalho(eyebrow, titulo, sub, stats) {
+  $('eyebrow').textContent = eyebrow;
+  $('titulo').innerHTML = titulo;
+  $('sub').innerHTML = sub || '';
+  var st = $('stats');
+  if (stats && stats.length) {
+    st.innerHTML = stats.map(function (s) { return '<div><b>' + s[0] + '</b><span>' + esc(s[1]) + '</span></div>'; }).join('');
+    st.style.display = '';
+  } else { st.innerHTML = ''; st.style.display = 'none'; }
+}
+
+// ---------- login ----------
+function telaLogin(erro) {
+  $('sair').style.display = 'none';
+  cabecalho('Administrativo · Check-ins diários', 'Área da <em>equipe</em>', 'Entre com seu nome e PIN.');
+  $('app').innerHTML = '<div class="carregando">Carregando…</div>';
+  chamar('siteNomes', [], function (nomes) {
+    var ops = '<option value="">Escolha seu nome</option>';
+    nomes.forEach(function (n) { ops += '<option>' + esc(n) + '</option>'; });
+    $('app').innerHTML =
+      '<div class="login">' +
+      '<div class="eyebrow" style="color:var(--ouro-esc)">Acesso</div>' +
+      '<h2 style="margin-top:6px"><span>Acesse sua <em>área</em></span></h2>' +
+      '<label for="nome">Seu nome</label><select id="nome">' + ops + '</select>' +
+      '<label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••">' +
+      (erro ? '<p class="erro-txt">' + esc(erro) + '</p>' : '') +
+      '<button class="btn" id="entrar">Entrar</button>' +
+      '<p class="obs">' + (nomes.length ? 'Use o PIN que o escritório te passou. Fica lembrado neste aparelho por 30 dias.' : 'Nenhuma pessoa com PIN cadastrado ainda. Fale com o escritório.') + '</p>' +
+      '</div><div class="rodape">Keys · Ipanema · Leblon · Copacabana</div>';
+    $('entrar').onclick = entrar;
+    $('pin').onkeydown = function (e) { if (e.key === 'Enter') entrar(); };
+  });
+}
+
+function entrar() {
+  var nome = $('nome').value, pin = $('pin').value;
+  if (!nome || !pin) { telaLoginErro('Escolha seu nome e digite o PIN.'); return; }
+  $('entrar').disabled = true; $('entrar').textContent = 'Entrando…';
+  chamar('siteEntrar', [nome, pin], function (r) {
+    if (!r.ok) { telaLoginErro(r.erro); return; }
+    estado.token = r.token; estado.aba = null; estado.trabalham = null; salvarToken(r.token);
+    carregar();
+  });
+}
+function telaLoginErro(msg) {
+  var b = $('entrar'); if (b) { b.disabled = false; b.textContent = 'Entrar'; }
+  var p = document.querySelector('.erro-txt');
+  if (!p) { p = document.createElement('p'); p.className = 'erro-txt'; $('entrar').parentNode.insertBefore(p, $('entrar')); }
+  p.textContent = msg;
+}
+
+function sair() {
+  if (estado.token) chamar('siteSair', [estado.token], function () {});
+  estado.token = null; estado.dados = null; estado.aba = null; salvarToken(null);
+  telaLogin();
+}
+
+// ---------- dados ----------
+function carregar(silencioso) {
+  if (!silencioso && !estado.dados) $('app').innerHTML = '<div class="carregando">Carregando…</div>';
+  chamar('siteDados', [estado.token], function (d) {
+    if (!d.ok) { if (d.sair) sair(); return; }
+    estado.dados = d;
+    render();
+  });
+}
+
+function render() {
+  var d = estado.dados; if (!d) return;
+  $('sair').style.display = '';
+  var titulo = esc(d.dia) + '<br><em>' + esc(d.data) + '</em>';
+  var sub = 'Olá, ' + esc(d.nome) + ' · atualizado às ' + esc(d.agora);
+  var h = '';
+  if (d.desatualizado) h += '<div class="aviso">⚠️ O painel não atualizou com o Stays hoje' + (d.atualizado ? ' (último: ' + esc(d.atualizado) + ')' : '') + '. Avise o escritório.</div>';
+
+  if (d.perfil === 'admin') {
+    cabecalho('Administrativo · Check-ins diários', titulo, sub,
+      [[d.resumo.fazer, 'A limpar'], [d.resumo.checkins, 'Check-ins'], [d.resumo.ocupados, 'Ocupados'], [d.resumo.limpos, 'Limpos']]);
+    var abas = [['equipe', 'Distribuir'], ['limpar', 'Limpezas'], ['checkins', 'Check-ins'], ['todos', 'Todos']];
+    if (!abas.some(function (a) { return a[0] === estado.aba; })) estado.aba = 'equipe';
+    if (d.resumo.checkinsSujos) h += '<div class="aviso">🛬 ' + d.resumo.checkinsSujos + ' check-in(s) hoje ainda sem limpeza confirmada.</div>';
+    h += '<div class="abas"><div class="trilho">' + abas.map(function (a) {
+      return '<button data-aba="' + a[0] + '" class="' + (estado.aba === a[0] ? 'ativa' : '') + '">' + a[1] + '</button>';
+    }).join('') + '</div></div>';
+    if (estado.aba === 'equipe') h += telaDistribuir(d);
+    if (estado.aba === 'limpar') h += telaLimpar(d);
+    if (estado.aba === 'checkins') h += telaCheckins(d);
+    if (estado.aba === 'todos') h += telaTodos(d);
+  } else {
+    cabecalho('Equipe de limpeza', titulo, sub,
+      [[d.resumo.total, 'Meus imóveis'], [d.resumo.feitos, 'Feitos'], [d.resumo.faltam, 'Faltam']]);
+    h += telaMinhas(d);
+  }
+  h += '<div class="rodape">Keys · Ipanema · Leblon · Copacabana</div>';
+  $('app').innerHTML = h;
+  var busca = $('busca');
+  if (busca) { busca.value = estado.busca; busca.oninput = function () { estado.busca = busca.value; filtrar(); }; filtrar(); }
+}
+
+// ---------- pedaços ----------
+function mini(materiais) {
+  return '<div class="mini">' + materiais.map(function (m) {
+    return '<div' + (m.q == null ? ' class="falta"' : '') + '><b>' + (m.q == null ? '?' : m.q) + '</b><span>' + esc(m.c) + '</span></div>';
+  }).join('') + '</div>';
+}
+function quadroEnxoval(mat, eyebrow, titulo, d) {
+  var h = '<div class="enxoval"><div class="eyebrow">' + esc(eyebrow) + '</div><h3>' + titulo + '</h3><div class="grade">';
+  mat.totais.forEach(function (m) { h += '<div><b>' + m.qtd + '</b><span>' + esc(m.nome) + '</span></div>'; });
+  h += '</div>';
+  if (mat.incompletos.length) h += '<p class="alerta">⚠️ Faltam dados de ' + esc(mat.incompletos.join(', ')) + '. Os itens com “?” não entram no total.</p>';
+  h += '<p class="nota">Estadia de ' + d.estadiaLonga + '+ noites: 2 toalhas de corpo por hóspede e 2 rolos por banheiro.</p>';
+  return h + '</div>';
+}
+function linhaEntrada(x) {
+  if (x.entradaHoje) return '🛬 <b>Hóspede chega hoje' + (x.horario ? ' às ' + esc(x.horario) : '') + '</b>';
+  if (x.proximaEntrada) return 'Próxima entrada: <b>' + esc(x.proximaEntrada) + '</b>' + (x.horario ? ' · ' + esc(x.horario) : '');
+  return 'Sem entrada prevista';
+}
+function linhaHospedes(x) {
+  if (x.semReserva) return 'Sem reserva futura: confirme as toalhas com o escritório';
+  return (x.hospedes || '?') + ' hósp. · ' + (x.noites || '?') + ' noite(s)' + (x.longa ? '<span class="tag">estadia longa</span>' : '');
+}
+function botoes(x, textoBotao, classeBotao) {
+  if (estado.ocupado === x.codigo) return '<button class="btn" disabled>Salvando…</button>';
+  if (estado.confirmando === x.codigo) {
+    return '<div class="pergunta">Confirma que ' + esc(x.codigo) + ' está limpo e pronto?</div>' +
+      '<div class="dupla"><button class="btn claro" data-acao="cancelar">Cancelar</button>' +
+      '<button class="btn ouro" data-acao="confirmar" data-cod="' + esc(x.codigo) + '">Sim, está limpo</button></div>';
+  }
+  return '<button class="btn' + (classeBotao ? ' ' + classeBotao : '') + '" data-acao="marcar" data-cod="' + esc(x.codigo) + '">' + textoBotao + '</button>';
+}
+
+// ---------- funcionária ----------
+function telaMinhas(d) {
+  var h = '';
+  if (!d.minhas.length) {
+    return h + secao('Roteiro de hoje', 'Suas <em>limpezas</em>') +
+      '<div class="vazio"><b>Nada designado ainda</b>Assim que o escritório distribuir as limpezas de hoje, elas aparecem aqui. A página atualiza sozinha.</div>';
+  }
+  h += secao('O que levar hoje', 'Seu <em>enxoval</em>', d.minhas.length + ' imóve' + (d.minhas.length > 1 ? 'is' : 'l'));
+  h += quadroEnxoval(d.materiais, 'Total do dia', 'Para <em>todas</em> as suas limpezas', d);
+  h += secao('Roteiro de hoje', 'Suas <em>limpezas</em>', d.resumo.feitos + ' de ' + d.resumo.total + ' feitas');
+  d.minhas.forEach(function (x, i) {
+    var feito = !!x.limpoEm;
+    h += '<div class="cartao' + (feito ? ' feito' : (x.status === 'Troca hoje' ? ' urgente' : '')) + '">' +
+      '<div class="cabeca"><span class="num">' + dois(i) + '</span><div class="meio">' +
+      '<div class="linha1"><span class="cod">' + esc(x.codigo) + '</span>' + (feito ? selo('Limpo', 'Limpo') : selo(x.status)) + '</div>' +
+      (x.endereco ? '<div class="end">' + esc(x.endereco) + '</div>' : '') + '</div></div>' +
+      '<div class="info">' + linhaEntrada(x) + '<br><span style="color:var(--suave)">' + linhaHospedes(x) + '</span></div>';
+    if (!feito) h += '<div class="rotulo">Leve para este imóvel</div>' + mini(x.materiais);
+    if (feito) {
+      h += '<div class="feito-linha"><span>✅ Limpo às ' + esc(x.limpoEm) + (x.por && x.por !== d.nome ? ' · ' + esc(x.por) : '') + '</span>' +
+        (x.podeDesfazer ? '<button class="link" data-acao="desfazer" data-cod="' + esc(x.codigo) + '">Desfazer</button>' : '') + '</div>';
+    } else if (x.podeMarcar) {
+      h += botoes(x, 'Marcar como limpo');
+    } else {
+      h += '<p class="obs">Status "' + esc(x.status) + '": ainda não dá para marcar. Fale com o escritório.</p>';
+    }
+    h += '</div>';
+  });
+  return h;
+}
+
+// ---------- escritório ----------
+function telaDistribuir(d) {
+  var h = secao('Distribuição do dia', 'Quem limpa <em>o quê</em>', d.resumo.semDesignacao ? d.resumo.semDesignacao + ' sem designação' : 'tudo designado');
+  if (!d.equipe.length) {
+    return h + '<div class="vazio"><b>Sem equipe de limpeza</b>Cadastre as funcionárias na aba Equipe da planilha, com Função “Limpeza”, Ativa marcada e um PIN.</div>';
+  }
+  if (estado.trabalham === null) estado.trabalham = d.equipe.filter(function (p) { return p.temPin; }).map(function (p) { return p.nome; });
+  h += '<div class="painel-auto"><div class="rotulo" style="margin-top:0">Quem trabalha hoje</div><div class="chips">' +
+    d.equipe.map(function (p) {
+      var on = estado.trabalham.indexOf(p.nome) >= 0;
+      return '<button class="chip' + (on ? ' on' : '') + '" data-chip="' + esc(p.nome) + '">' + esc(p.nome) + (p.temPin ? '' : ' <small>sem PIN</small>') + '</button>';
+    }).join('') + '</div>' +
+    '<button class="btn" data-acao="distribuir"' + (d.resumo.semDesignacao && estado.trabalham.length && estado.ocupado !== 'distribuir' ? '' : ' disabled') + '>' +
+    (estado.ocupado === 'distribuir' ? 'Distribuindo…' : 'Distribuir automaticamente' + (d.resumo.semDesignacao ? ' (' + d.resumo.semDesignacao + ')' : '')) + '</button>' +
+    '<p class="obs">Só distribui o que ainda está sem designação. Junta imóveis do mesmo prédio e equilibra a quantidade entre as pessoas. Ajuste um a um na lista abaixo.</p></div>';
+
+  h += secao('Por funcionária', 'Carga e <em>enxoval</em>');
+  d.equipe.forEach(function (p) {
+    h += '<div class="pessoa"><div class="linha1"><span class="nome">' + esc(p.nome) + '</span><span class="cont">' +
+      (p.total ? p.total + ' imóve' + (p.total > 1 ? 'is' : 'l') + ' · ' + p.feitos + ' feito' + (p.feitos === 1 ? '' : 's') : 'nenhum imóvel hoje') + '</span></div>';
+    if (p.total) {
+      h += '<div class="codigos">' + p.codigos.map(function (c) { return '<span class="' + (c.feito ? 'ok' : '') + '">' + (c.feito ? '✓ ' : '') + esc(c.codigo) + '</span>'; }).join('') + '</div>' +
+        '<div class="rotulo">Enxoval do dia</div>' + mini(p.materiais.totais.map(function (m) { return { c: m.curto, q: m.qtd }; }));
+      if (p.materiais.incompletos.length) h += '<p class="erro-txt">⚠️ Faltam dados de ' + esc(p.materiais.incompletos.join(', ')) + ' (fora do total).</p>';
+    }
+    h += '</div>';
+  });
+
+  h += secao('Imóveis do dia', 'Designar <em>um a um</em>', d.distribuir.length);
+  if (!d.distribuir.length) return h + '<div class="vazio"><b>Tudo em ordem</b>Nenhum imóvel precisa de limpeza agora.</div>';
+  var opcoes = d.equipe.map(function (p) { return p.nome; });
+  h += '<div class="lista">';
+  d.distribuir.forEach(function (x) {
+    var sel = '<select data-designar="' + esc(x.codigo) + '" class="' + (x.designada ? '' : 'vazio-sel') + '"' + (estado.ocupado ? ' disabled' : '') + '>' +
+      '<option value="">— sem designação —</option>' +
+      opcoes.map(function (n) { return '<option' + (n === x.designada ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
+      (x.designada && opcoes.indexOf(x.designada) < 0 ? '<option selected>' + esc(x.designada) + '</option>' : '') + '</select>';
+    h += '<div class="lin"><span class="esq"><b>' + esc(x.codigo) + '</b><br>' + (x.limpoEm ? selo('Limpo ' + x.limpoEm, 'Limpo') : selo(x.status)) +
+      (x.entradaHoje ? '<br><span class="tag" style="margin:4px 0 0">entra ' + esc(x.horario || 'hoje') + '</span>' : '') + '</span>' + sel + '</div>';
+  });
+  return h + '</div>';
+}
+
+function telaLimpar(d) {
+  var h = secao('Situação geral', 'Para <em>limpar</em>', d.fazer.length);
+  if (!d.fazer.length) h += '<div class="vazio"><b>Tudo limpo</b>Nenhuma limpeza pendente.</div>';
+  d.fazer.forEach(function (x) {
+    h += '<div class="cartao' + (x.status === 'Troca hoje' ? ' urgente' : '') + '">' +
+      '<div class="linha1"><span class="cod">' + esc(x.codigo) + '</span>' + selo(x.status) + '</div>' +
+      (x.endereco ? '<div class="end">' + esc(x.endereco) + '</div>' : '') +
+      '<div class="info">' + linhaEntrada(x) + '</div>' +
+      '<span class="pessoa-tag' + (x.designada ? '' : ' vazia') + '">' + (x.designada ? '👤 ' + esc(x.designada) : 'Sem designação') + '</span>' +
+      botoes(x, 'Marcar como limpo') + '</div>';
+  });
+  if (d.conferir.length) {
+    h += secao('Sem saída recente', 'A <em>conferir</em>', d.conferir.length) +
+      '<p class="obs" style="margin:-4px 0 10px">Sem saída recente nem limpeza registrada. Se estiver limpo, marque.</p>';
+    d.conferir.forEach(function (x) {
+      h += '<div class="cartao"><div class="linha1"><span class="cod">' + esc(x.codigo) + '</span>' + selo(x.status) + '</div>' +
+        (x.endereco ? '<div class="end">' + esc(x.endereco) + '</div>' : '') +
+        (x.designada ? '<span class="pessoa-tag">👤 ' + esc(x.designada) + '</span>' : '') +
+        botoes(x, 'Está limpo', 'claro') + '</div>';
+    });
+  }
+  if (d.limposHoje.length) {
+    h += secao('Concluídos', 'Limpos <em>hoje</em>', d.limposHoje.length) + '<div class="lista">';
+    d.limposHoje.forEach(function (x) {
+      h += '<div class="lin"><span>✅ <b>' + esc(x.codigo) + '</b> <span class="end">' + esc(x.hora) + ' · ' + esc(x.por) + '</span></span>' +
+        (x.podeDesfazer ? '<button class="link" data-acao="desfazer" data-cod="' + esc(x.codigo) + '">Desfazer</button>' : '') + '</div>';
+    });
+    h += '</div>';
+  }
+  return h;
+}
+
+function telaCheckins(d) {
+  var h = secao('Chegadas', 'Check-ins de <em>hoje</em>', d.checkins.length);
+  if (!d.checkins.length) return h + '<div class="vazio"><b>Sem chegadas</b>Nenhum check-in hoje.</div>';
+  d.checkins.forEach(function (x) {
+    var pronto = x.status === 'Limpo';
+    h += '<div class="cartao' + (pronto ? '' : ' urgente') + '">' +
+      '<div class="linha1"><span class="cod">' + esc(x.codigo) + '</span>' + (pronto ? selo('Pronto para receber', 'Limpo') : selo(x.status)) + '</div>' +
+      (x.endereco ? '<div class="end">' + esc(x.endereco) + '</div>' : '') +
+      '<div class="info">🕑 <b>' + (x.horario ? esc(x.horario) : 'horário não informado') + '</b> · ' + linhaHospedes(x) + '</div>' +
+      (x.designada ? '<span class="pessoa-tag">👤 ' + esc(x.designada) + '</span>' : '') +
+      '<div class="rotulo">Enxoval</div>' + mini(x.materiais) + '</div>';
+  });
+  h += secao('Materiais', 'Enxoval <em>do dia</em>', 'check-ins de hoje');
+  h += quadroEnxoval(d.materiais, 'Total do dia', 'Para os <em>' + d.checkins.length + '</em> check-ins', d);
+  return h;
+}
+
+function telaTodos(d) {
+  var h = secao('Portfólio', 'Todos os <em>imóveis</em>', d.todos.length) +
+    '<input id="busca" type="search" placeholder="Buscar código (ex.: BR399)" style="margin-bottom:10px">' +
+    '<div class="lista" id="tabela">';
+  d.todos.forEach(function (x) {
+    var meta = [];
+    if (x.designada) meta.push('👤 ' + x.designada);
+    if (x.proximaEntrada) meta.push('entrada ' + x.proximaEntrada);
+    if (x.limpoEm) meta.push('limpo ' + x.limpoEm + (x.por ? ' · ' + x.por : ''));
+    h += '<div class="lin" data-busca="' + esc(x.codigo.toLowerCase()) + '"><span><b>' + esc(x.codigo) + '</b><br>' + selo(x.status) + '</span>' +
+      '<span class="meta">' + meta.map(esc).join('<br>') + '</span></div>';
+  });
+  return h + '</div><p class="obs" id="sem-resultado" style="display:none">Nenhum imóvel encontrado.</p>';
+}
+function filtrar() {
+  var q = estado.busca.toLowerCase().replace(/[^a-z0-9]/g, '');
+  var n = 0;
+  document.querySelectorAll('#tabela .lin').forEach(function (el) {
+    var ok = !q || el.getAttribute('data-busca').replace(/[^a-z0-9]/g, '').indexOf(q) >= 0;
+    el.style.display = ok ? '' : 'none'; if (ok) n++;
+  });
+  var s = $('sem-resultado'); if (s) s.style.display = n ? 'none' : '';
+}
+
+// ---------- ações ----------
+$('sair').onclick = sair;
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.getAttribute('data-aba')) { estado.aba = b.getAttribute('data-aba'); estado.confirmando = null; render(); window.scrollTo(0, 0); return; }
+  if (b.getAttribute('data-chip')) {
+    var n = b.getAttribute('data-chip'), i = estado.trabalham.indexOf(n);
+    if (i >= 0) estado.trabalham.splice(i, 1); else estado.trabalham.push(n);
+    render(); return;
+  }
+  var acao = b.getAttribute('data-acao'), cod = b.getAttribute('data-cod');
+  if (acao === 'marcar') { estado.confirmando = cod; render(); }
+  if (acao === 'cancelar') { estado.confirmando = null; render(); }
+  if (acao === 'confirmar') {
+    estado.confirmando = null; estado.ocupado = cod; render();
+    chamar('siteMarcarLimpo', [estado.token, cod], function (r) {
+      estado.ocupado = null;
+      if (!r.ok) { if (r.sair) return sair(); mostrarToast(r.erro, null); render(); return; }
+      estado.dados = r.dados; render();
+      mostrarToast(r.aviso || ('✅ ' + cod + ' marcado como limpo'), r.aviso ? null : cod);
+    });
+  }
+  if (acao === 'desfazer') {
+    chamar('siteDesfazer', [estado.token, cod], function (r) {
+      if (!r.ok) { if (r.sair) return sair(); mostrarToast(r.erro, null); return; }
+      estado.dados = r.dados; render(); mostrarToast('↩️ Desfeito: ' + cod + ' voltou para a lista', null);
+    });
+  }
+  if (acao === 'distribuir') {
+    estado.ocupado = 'distribuir'; render();
+    chamar('siteDistribuir', [estado.token, estado.trabalham.slice()], function (r) {
+      estado.ocupado = null;
+      if (!r.ok) { if (r.sair) return sair(); mostrarToast(r.erro, null); render(); return; }
+      estado.dados = r.dados; render();
+      mostrarToast('✅ ' + r.distribuidos + ' imóve' + (r.distribuidos === 1 ? 'l distribuído' : 'is distribuídos'), null);
+    });
+  }
+});
+document.addEventListener('change', function (e) {
+  var s = e.target; if (!s.getAttribute || !s.getAttribute('data-designar')) return;
+  var cod = s.getAttribute('data-designar'), nome = s.value;
+  estado.ocupado = 'designar'; render();
+  chamar('siteDesignar', [estado.token, cod, nome], function (r) {
+    estado.ocupado = null;
+    if (!r.ok) { if (r.sair) return sair(); mostrarToast(r.erro, null); render(); return; }
+    estado.dados = r.dados; render();
+    mostrarToast(nome ? '👤 ' + cod + ' → ' + nome : cod + ' ficou sem designação', null);
+  });
+});
+
+var toastTimer = null;
+function mostrarToast(texto, codDesfazer) {
+  $('toast-txt').textContent = texto;
+  var btn = $('toast-btn');
+  if (codDesfazer) { btn.style.display = ''; btn.textContent = 'Desfazer'; btn.setAttribute('data-acao', 'desfazer'); btn.setAttribute('data-cod', codDesfazer); }
+  else btn.style.display = 'none';
+  $('toast').style.display = 'flex';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { $('toast').style.display = 'none'; }, 7000);
+}
+
+// atualização automática a cada minuto, e ao voltar para a tela
+function podeAtualizar() { return document.visibilityState === 'visible' && estado.token && estado.dados && !estado.confirmando && !estado.ocupado; }
+setInterval(function () { if (podeAtualizar()) carregar(true); }, 60000);
+document.addEventListener('visibilitychange', function () { if (podeAtualizar()) carregar(true); });
+
+// início
+estado.token = lerToken();
+if (estado.token) carregar(); else telaLogin();
+</script>
+</body>
+</html>
