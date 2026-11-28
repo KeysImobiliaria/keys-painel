@@ -31,9 +31,10 @@
 
   /* barra do topo */
   .barra { background: #fff; border-bottom: 1px solid var(--linha); }
-  .barra .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
-  .logo { height: 32px; width: auto; display: block; }
-  .logo-txt { font-family: var(--serif); font-size: 28px; color: var(--verde); line-height: 1; }
+  .barra .wrap { display: flex; align-items: center; justify-content: space-between; height: 78px; }
+  .logo { height: 45px; width: auto; display: block; }
+  @media (min-width: 768px) { .barra .wrap { height: 96px; } .logo { height: 60px; } }
+  .logo-txt { font-family: var(--serif); font-size: 36px; color: var(--verde); line-height: 1; }
   .sair { font: inherit; font-size: 13px; font-weight: 600; color: var(--verde); background: none; border: 1px solid var(--linha);
     border-radius: 100px; padding: 7px 16px; cursor: pointer; }
 
@@ -54,8 +55,10 @@
 
   /* abas */
   .abas { position: sticky; top: 0; z-index: 5; background: var(--creme); padding: 14px 0 6px; }
-  .abas .trilho { display: flex; gap: 4px; background: #fff; border: 1px solid var(--linha); border-radius: 100px; padding: 4px; }
-  .abas button { flex: 1; border: 0; border-radius: 100px; padding: 9px 4px; font: inherit; font-size: 13.5px; font-weight: 600;
+  .abas .trilho { display: flex; gap: 2px; background: #fff; border: 1px solid var(--linha); border-radius: 100px; padding: 4px;
+    overflow-x: auto; scrollbar-width: none; }
+  .abas .trilho::-webkit-scrollbar { display: none; }
+  .abas button { flex: 1 0 auto; border: 0; border-radius: 100px; padding: 9px 8px; font: inherit; font-size: 13px; font-weight: 600;
     background: none; color: var(--verde); cursor: pointer; white-space: nowrap; }
   .abas button.ativa { background: var(--verde); color: #fff; }
 
@@ -148,6 +151,21 @@
   .lin select { width: 50%; max-width: 220px; flex: none; font-size: 14px; padding: 9px 12px; border-radius: 100px; }
   .lin select.vazio-sel { border-color: #E9B7B0; color: var(--urg); }
 
+  /* escala e ajustes */
+  .seg { display: inline-flex; background: var(--creme); border-radius: 100px; padding: 3px; flex: none; }
+  .seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: none; color: var(--suave); border-radius: 100px; padding: 6px 12px; cursor: pointer; }
+  .seg button.on.trab { background: var(--verde); color: #fff; }
+  .seg button.on.folga { background: var(--ouro); color: var(--verde); }
+  .dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+  .dias button { font: inherit; font-size: 12.5px; font-weight: 600; border: 1px solid var(--linha); background: #fff; color: var(--verde);
+    border-radius: 10px; padding: 8px 0; cursor: pointer; }
+  .dias button.folga { background: var(--ouro); border-color: var(--ouro); color: var(--verde); }
+  .origem { display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 100px; margin-top: 4px; background: var(--creme-2); color: var(--verde); }
+  .origem.cob { background: var(--pen-bg); color: var(--pen); }
+  .origem.sb { background: #EEF0F0; color: #3E4E4E; }
+  .aviso.vermelho { background: var(--urg-bg); color: var(--urg); border-color: #F0C4BE; }
+  .aviso ul { margin: 6px 0 0; padding-left: 18px; } .aviso li { margin: 2px 0; }
+
   /* formulário */
   input, select { width: 100%; font: inherit; font-size: 17px; padding: 13px 14px; border: 1px solid #DDD5C6; border-radius: 12px; background: #fff; color: var(--tinta); }
   input:focus, select:focus { outline: 2px solid var(--ouro); outline-offset: 1px; }
@@ -179,7 +197,8 @@
 <div class="toast" id="toast"><span id="toast-txt"></span><button id="toast-btn"></button></div>
 
 <script>
-var estado = { token: null, dados: null, aba: null, confirmando: null, ocupado: null, busca: '', trabalham: null };
+var estado = { token: null, dados: null, aba: null, confirmando: null, ocupado: null, busca: '' };
+var DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
 var CHAVE = 'keysLimpezaToken';
 
 function lerToken() { try { return localStorage.getItem(CHAVE); } catch (e) { return null; } }
@@ -254,7 +273,7 @@ function entrar() {
   $('entrar').disabled = true; $('entrar').textContent = 'Entrando…';
   chamar('siteEntrar', [nome, pin], function (r) {
     if (!r.ok) { telaLoginErro(r.erro); return; }
-    estado.token = r.token; estado.aba = null; estado.trabalham = null; salvarToken(r.token);
+    estado.token = r.token; estado.aba = null; salvarToken(r.token);
     carregar();
   });
 }
@@ -292,13 +311,14 @@ function render() {
   if (d.perfil === 'admin') {
     cabecalho('Administrativo · Check-ins diários', titulo, sub,
       [[d.resumo.fazer, 'A limpar'], [d.resumo.checkins, 'Check-ins'], [d.resumo.ocupados, 'Ocupados'], [d.resumo.limpos, 'Limpos']]);
-    var abas = [['equipe', 'Distribuir'], ['limpar', 'Limpezas'], ['checkins', 'Check-ins'], ['todos', 'Todos']];
-    if (!abas.some(function (a) { return a[0] === estado.aba; })) estado.aba = 'equipe';
+    var abas = [['hoje', 'Hoje'], ['limpar', 'Limpezas'], ['checkins', 'Check-ins'], ['todos', 'Todos'], ['ajustes', 'Ajustes']];
+    if (!abas.some(function (a) { return a[0] === estado.aba; })) estado.aba = 'hoje';
     if (d.resumo.checkinsSujos) h += '<div class="aviso">🛬 ' + d.resumo.checkinsSujos + ' check-in(s) hoje ainda sem limpeza confirmada.</div>';
     h += '<div class="abas"><div class="trilho">' + abas.map(function (a) {
       return '<button data-aba="' + a[0] + '" class="' + (estado.aba === a[0] ? 'ativa' : '') + '">' + a[1] + '</button>';
     }).join('') + '</div></div>';
-    if (estado.aba === 'equipe') h += telaDistribuir(d);
+    if (estado.aba === 'hoje') h += telaHoje(d);
+    if (estado.aba === 'ajustes') h += telaAjustes(d);
     if (estado.aba === 'limpar') h += telaLimpar(d);
     if (estado.aba === 'checkins') h += telaCheckins(d);
     if (estado.aba === 'todos') h += telaTodos(d);
@@ -349,6 +369,10 @@ function botoes(x, textoBotao, classeBotao) {
 // ---------- funcionária ----------
 function telaMinhas(d) {
   var h = '';
+  if (!d.minhas.length && d.folgaHoje) {
+    return h + secao('Escala', 'Hoje é sua <em>folga</em>') +
+      '<div class="vazio"><b>Bom descanso!</b>Você não está escalada hoje. Se o escritório mudar a escala, suas limpezas aparecem aqui.</div>';
+  }
   if (!d.minhas.length) {
     return h + secao('Roteiro de hoje', 'Suas <em>limpezas</em>') +
       '<div class="vazio"><b>Nada designado ainda</b>Assim que o escritório distribuir as limpezas de hoje, elas aparecem aqui. A página atualiza sozinha.</div>';
@@ -361,7 +385,8 @@ function telaMinhas(d) {
     h += '<div class="cartao' + (feito ? ' feito' : (x.status === 'Troca hoje' ? ' urgente' : '')) + '">' +
       '<div class="cabeca"><span class="num">' + dois(i) + '</span><div class="meio">' +
       '<div class="linha1"><span class="cod">' + esc(x.codigo) + '</span>' + (feito ? selo('Limpo', 'Limpo') : selo(x.status)) + '</div>' +
-      (x.endereco ? '<div class="end">' + esc(x.endereco) + '</div>' : '') + '</div></div>' +
+      (x.endereco ? '<div class="end">' + esc(x.endereco) + '</div>' : '') +
+      (x.origem === 'Cobertura' && x.titular ? '<span class="origem cob">cobrindo folga de ' + esc(x.titular) + '</span>' : '') + '</div></div>' +
       '<div class="info">' + linhaEntrada(x) + '<br><span style="color:var(--suave)">' + linhaHospedes(x) + '</span></div>';
     if (!feito) h += '<div class="rotulo">Leve para este imóvel</div>' + mini(x.materiais);
     if (feito) {
@@ -378,44 +403,97 @@ function telaMinhas(d) {
 }
 
 // ---------- escritório ----------
-function telaDistribuir(d) {
-  var h = secao('Distribuição do dia', 'Quem limpa <em>o quê</em>', d.resumo.semDesignacao ? d.resumo.semDesignacao + ' sem designação' : 'tudo designado');
-  if (!d.equipe.length) {
+function nomesDias(lista) { return ORDEM_DIAS.filter(function (k) { return lista.indexOf(k) >= 0; }).map(function (k) { return DIAS[k]; }).join(', '); }
+function seloOrigem(x) {
+  if (!x.designada) return '';
+  if (x.designada === 'Standby') return '<span class="origem sb">em standby</span>';
+  if (x.origem === 'Cobertura') return '<span class="origem cob">cobrindo ' + esc(x.titular) + '</span>';
+  if (x.origem === 'Titular') return '<span class="origem">titular</span>';
+  if (x.origem === 'Manual') return '<span class="origem">escolhida pelo escritório</span>';
+  return '<span class="origem">automático</span>';
+}
+
+function telaHoje(d) {
+  var h = '', a = d.alertas;
+  if (!d.escaladas.length && d.escala.length) {
+    h += '<div class="aviso vermelho">⚠️ <b>Ninguém escalado hoje.</b> ' + (a.semNinguem.length ? a.semNinguem.length + ' imóvel(is) sem designação. ' : '') +
+      'Marque quem trabalha na escala abaixo.</div>';
+  } else if (a.semNinguem.length) {
+    h += '<div class="aviso vermelho">⚠️ Sem designação: ' + esc(a.semNinguem.join(', ')) + '.</div>';
+  }
+  if (a.coberturas.length) {
+    h += '<div class="aviso">🔁 <b>Titular de folga:</b> estes imóveis foram para quem está escalada. Confira e, se quiser, troque ou deixe em standby na lista abaixo.<ul>' +
+      a.coberturas.map(function (c) { return '<li><b>' + esc(c.codigo) + '</b>: ' + esc(c.titular) + ' → ' + esc(c.para) + '</li>'; }).join('') + '</ul></div>';
+  }
+  if (a.standby.length) h += '<div class="aviso">⏸ Em standby: ' + esc(a.standby.join(', ')) + '.</div>';
+
+  h += secao('Escala de hoje', 'Quem <em>trabalha</em>', d.escaladas.length + ' escalada' + (d.escaladas.length === 1 ? '' : 's'));
+  if (!d.escala.length) {
     return h + '<div class="vazio"><b>Sem equipe de limpeza</b>Cadastre as funcionárias na aba Equipe da planilha, com Função “Limpeza”, Ativa marcada e um PIN.</div>';
   }
-  if (estado.trabalham === null) estado.trabalham = d.equipe.filter(function (p) { return p.temPin; }).map(function (p) { return p.nome; });
-  h += '<div class="painel-auto"><div class="rotulo" style="margin-top:0">Quem trabalha hoje</div><div class="chips">' +
-    d.equipe.map(function (p) {
-      var on = estado.trabalham.indexOf(p.nome) >= 0;
-      return '<button class="chip' + (on ? ' on' : '') + '" data-chip="' + esc(p.nome) + '">' + esc(p.nome) + (p.temPin ? '' : ' <small>sem PIN</small>') + '</button>';
-    }).join('') + '</div>' +
-    '<button class="btn" data-acao="distribuir"' + (d.resumo.semDesignacao && estado.trabalham.length && estado.ocupado !== 'distribuir' ? '' : ' disabled') + '>' +
-    (estado.ocupado === 'distribuir' ? 'Distribuindo…' : 'Distribuir automaticamente' + (d.resumo.semDesignacao ? ' (' + d.resumo.semDesignacao + ')' : '')) + '</button>' +
-    '<p class="obs">Só distribui o que ainda está sem designação. Junta imóveis do mesmo prédio e equilibra a quantidade entre as pessoas. Ajuste um a um na lista abaixo.</p></div>';
-
-  h += secao('Por funcionária', 'Carga e <em>enxoval</em>');
-  d.equipe.forEach(function (p) {
-    h += '<div class="pessoa"><div class="linha1"><span class="nome">' + esc(p.nome) + '</span><span class="cont">' +
-      (p.total ? p.total + ' imóve' + (p.total > 1 ? 'is' : 'l') + ' · ' + p.feitos + ' feito' + (p.feitos === 1 ? '' : 's') : 'nenhum imóvel hoje') + '</span></div>';
-    if (p.total) {
-      h += '<div class="codigos">' + p.codigos.map(function (c) { return '<span class="' + (c.feito ? 'ok' : '') + '">' + (c.feito ? '✓ ' : '') + esc(c.codigo) + '</span>'; }).join('') + '</div>' +
-        '<div class="rotulo">Enxoval do dia</div>' + mini(p.materiais.totais.map(function (m) { return { c: m.curto, q: m.qtd }; }));
-      if (p.materiais.incompletos.length) h += '<p class="erro-txt">⚠️ Faltam dados de ' + esc(p.materiais.incompletos.join(', ')) + ' (fora do total).</p>';
-    }
-    h += '</div>';
+  h += '<div class="lista">';
+  d.escala.forEach(function (p) {
+    var trava = estado.ocupado ? ' disabled' : '';
+    h += '<div class="lin"><span class="esq"><b>' + esc(p.nome) + '</b>' + (p.temPin ? '' : ' <span class="end">sem PIN</span>') +
+      '<br><span class="end">' + (p.folgas.length ? 'Folga fixa: ' + esc(nomesDias(p.folgas)) : 'Sem folga fixa cadastrada') +
+      (p.alterada ? ' · <b style="color:var(--ouro-esc)">alterado hoje</b>' : '') + '</span></span>' +
+      '<span class="seg"><button class="trab' + (p.escalada ? ' on' : '') + '" data-escala="' + esc(p.nome) + '" data-trab="1"' + trava + '>Trabalha</button>' +
+      '<button class="folga' + (p.escalada ? '' : ' on') + '" data-escala="' + esc(p.nome) + '" data-trab="0"' + trava + '>Folga</button></span></div>';
   });
+  h += '</div><p class="obs">Ao mudar alguém para folga, os imóveis dela vão para quem está escalada. Ao voltar, os imóveis de que ela é titular voltam para ela (se ainda não foram limpos).</p>';
+
+  var comCarga = d.equipe.filter(function (p) { return p.escalada || p.total; });
+  if (comCarga.length) {
+    h += secao('Por funcionária', 'Carga e <em>enxoval</em>');
+    comCarga.forEach(function (p) {
+      h += '<div class="pessoa"><div class="linha1"><span class="nome">' + esc(p.nome) + '</span><span class="cont">' +
+        (p.escalada ? '' : 'de folga · ') +
+        (p.total ? p.total + ' imóve' + (p.total > 1 ? 'is' : 'l') + ' · ' + p.feitos + ' feito' + (p.feitos === 1 ? '' : 's') : 'nenhum imóvel hoje') + '</span></div>';
+      if (p.total) {
+        h += '<div class="codigos">' + p.codigos.map(function (c) { return '<span class="' + (c.feito ? 'ok' : '') + '">' + (c.feito ? '✓ ' : '') + esc(c.codigo) + '</span>'; }).join('') + '</div>' +
+          '<div class="rotulo">Enxoval do dia</div>' + mini(p.materiais.totais.map(function (m) { return { c: m.curto, q: m.qtd }; }));
+        if (p.materiais.incompletos.length) h += '<p class="erro-txt">⚠️ Faltam dados de ' + esc(p.materiais.incompletos.join(', ')) + ' (fora do total).</p>';
+      }
+      h += '</div>';
+    });
+  }
 
   h += secao('Imóveis do dia', 'Designar <em>um a um</em>', d.distribuir.length);
   if (!d.distribuir.length) return h + '<div class="vazio"><b>Tudo em ordem</b>Nenhum imóvel precisa de limpeza agora.</div>';
-  var opcoes = d.equipe.map(function (p) { return p.nome; });
   h += '<div class="lista">';
   d.distribuir.forEach(function (x) {
-    var sel = '<select data-designar="' + esc(x.codigo) + '" class="' + (x.designada ? '' : 'vazio-sel') + '"' + (estado.ocupado ? ' disabled' : '') + '>' +
-      '<option value="">— sem designação —</option>' +
-      opcoes.map(function (n) { return '<option' + (n === x.designada ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
-      (x.designada && opcoes.indexOf(x.designada) < 0 ? '<option selected>' + esc(x.designada) + '</option>' : '') + '</select>';
+    var ops = '<option value="">↺ Automático</option>' +
+      d.escaladas.map(function (n) { return '<option' + (n === x.designada ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
+      '<option value="Standby"' + (x.designada === 'Standby' ? ' selected' : '') + '>⏸ Standby</option>' +
+      (x.designada && x.designada !== 'Standby' && d.escaladas.indexOf(x.designada) < 0 ? '<option selected>' + esc(x.designada) + ' (folga)</option>' : '');
     h += '<div class="lin"><span class="esq"><b>' + esc(x.codigo) + '</b><br>' + (x.limpoEm ? selo('Limpo ' + x.limpoEm, 'Limpo') : selo(x.status)) +
-      (x.entradaHoje ? '<br><span class="tag" style="margin:4px 0 0">entra ' + esc(x.horario || 'hoje') + '</span>' : '') + '</span>' + sel + '</div>';
+      (x.entradaHoje ? '<br><span class="tag" style="margin:4px 0 0">entra ' + esc(x.horario || 'hoje') + '</span>' : '') +
+      '<br>' + seloOrigem(x) + '</span>' +
+      '<select data-designar="' + esc(x.codigo) + '" class="' + (x.designada ? '' : 'vazio-sel') + '"' + (estado.ocupado ? ' disabled' : '') + '>' + ops + '</select></div>';
+  });
+  h += '</div>';
+  if (a.conferir) h += '<p class="obs">“A conferir” não entra no automático: designe à mão se precisar.</p>';
+  return h;
+}
+
+function telaAjustes(d) {
+  var h = secao('Escala 5x2', 'Folgas <em>fixas</em>') +
+    '<p class="obs" style="margin:-4px 0 10px">Toque nos dias de folga de cada funcionária (em dourado). Vale para todas as semanas; exceções do dia ficam na aba Hoje.</p>';
+  if (!d.escala.length) h += '<div class="vazio"><b>Sem equipe de limpeza</b>Cadastre as funcionárias na aba Equipe da planilha.</div>';
+  d.escala.forEach(function (p) {
+    h += '<div class="pessoa"><div class="linha1"><span class="nome">' + esc(p.nome) + '</span><span class="cont">' +
+      (p.folgas.length === 2 ? '5x2' : '<span style="color:var(--urg)">' + p.folgas.length + ' folga(s)</span>') + '</span></div><div class="dias">' +
+      ORDEM_DIAS.map(function (k) {
+        return '<button class="' + (p.folgas.indexOf(k) >= 0 ? 'folga' : '') + '" data-folga="' + esc(p.nome) + '" data-dia="' + k + '"' + (estado.ocupado ? ' disabled' : '') + '>' + DIAS[k] + '</button>';
+      }).join('') + '</div></div>';
+  });
+  h += secao('Imóveis', 'Funcionária <em>titular</em>', d.titulares.filter(function (t) { return t.titular; }).length + ' de ' + d.titulares.length) +
+    '<p class="obs" style="margin:-4px 0 10px">A titular recebe o imóvel sempre que ele precisar de limpeza e ela estiver escalada.</p><div class="lista">';
+  var nomes = d.escala.map(function (p) { return p.nome; });
+  d.titulares.forEach(function (t) {
+    h += '<div class="lin"><span class="esq"><b>' + esc(t.codigo) + '</b></span><select data-titular="' + esc(t.codigo) + '" class="' + (t.titular ? '' : 'vazio-sel') + '"' + (estado.ocupado ? ' disabled' : '') + '>' +
+      '<option value="">— sem titular —</option>' + nomes.map(function (n) { return '<option' + (n === t.titular ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
+      (t.titular && nomes.indexOf(t.titular) < 0 ? '<option selected>' + esc(t.titular) + '</option>' : '') + '</select></div>';
   });
   return h + '</div>';
 }
@@ -498,10 +576,16 @@ $('sair').onclick = sair;
 document.addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.getAttribute('data-aba')) { estado.aba = b.getAttribute('data-aba'); estado.confirmando = null; render(); window.scrollTo(0, 0); return; }
-  if (b.getAttribute('data-chip')) {
-    var n = b.getAttribute('data-chip'), i = estado.trabalham.indexOf(n);
-    if (i >= 0) estado.trabalham.splice(i, 1); else estado.trabalham.push(n);
-    render(); return;
+  if (b.getAttribute('data-escala')) {
+    var nome = b.getAttribute('data-escala'), trab = b.getAttribute('data-trab') === '1';
+    acaoAdmin('siteEscalaHoje', [nome, trab], nome + (trab ? ' trabalha hoje' : ' está de folga hoje')); return;
+  }
+  if (b.getAttribute('data-folga')) {
+    var pessoa = b.getAttribute('data-folga'), dia = Number(b.getAttribute('data-dia'));
+    var p = estado.dados.escala.filter(function (x) { return x.nome === pessoa; })[0];
+    var lista = p.folgas.slice(), k = lista.indexOf(dia);
+    if (k >= 0) lista.splice(k, 1); else lista.push(dia);
+    acaoAdmin('siteSalvarFolgas', [pessoa, lista], 'Folgas de ' + pessoa + ': ' + (nomesDias(lista) || 'nenhuma')); return;
   }
   var acao = b.getAttribute('data-acao'), cod = b.getAttribute('data-cod');
   if (acao === 'marcar') { estado.confirmando = cod; render(); }
@@ -521,27 +605,27 @@ document.addEventListener('click', function (e) {
       estado.dados = r.dados; render(); mostrarToast('↩️ Desfeito: ' + cod + ' voltou para a lista', null);
     });
   }
-  if (acao === 'distribuir') {
-    estado.ocupado = 'distribuir'; render();
-    chamar('siteDistribuir', [estado.token, estado.trabalham.slice()], function (r) {
-      estado.ocupado = null;
-      if (!r.ok) { if (r.sair) return sair(); mostrarToast(r.erro, null); render(); return; }
-      estado.dados = r.dados; render();
-      mostrarToast('✅ ' + r.distribuidos + ' imóve' + (r.distribuidos === 1 ? 'l distribuído' : 'is distribuídos'), null);
-    });
-  }
 });
 document.addEventListener('change', function (e) {
-  var s = e.target; if (!s.getAttribute || !s.getAttribute('data-designar')) return;
-  var cod = s.getAttribute('data-designar'), nome = s.value;
-  estado.ocupado = 'designar'; render();
-  chamar('siteDesignar', [estado.token, cod, nome], function (r) {
+  var s = e.target; if (!s.getAttribute) return;
+  var cod = s.getAttribute('data-designar') || s.getAttribute('data-titular'); if (!cod) return;
+  var nome = s.value;
+  if (s.getAttribute('data-designar')) {
+    acaoAdmin('siteDesignar', [cod, nome], nome === 'Standby' ? '⏸ ' + cod + ' em standby' : (nome ? '👤 ' + cod + ' → ' + nome : '↺ ' + cod + ' voltou para o automático'));
+  } else {
+    acaoAdmin('siteDefinirTitular', [cod, nome], nome ? 'Titular de ' + cod + ': ' + nome : cod + ' ficou sem titular');
+  }
+});
+
+// ações do escritório: trava a tela, chama, redesenha e avisa
+function acaoAdmin(fn, args, mensagem) {
+  estado.ocupado = fn; render();
+  chamar(fn, [estado.token].concat(args), function (r) {
     estado.ocupado = null;
     if (!r.ok) { if (r.sair) return sair(); mostrarToast(r.erro, null); render(); return; }
-    estado.dados = r.dados; render();
-    mostrarToast(nome ? '👤 ' + cod + ' → ' + nome : cod + ' ficou sem designação', null);
+    estado.dados = r.dados; render(); mostrarToast(mensagem, null);
   });
-});
+}
 
 var toastTimer = null;
 function mostrarToast(texto, codDesfazer) {
