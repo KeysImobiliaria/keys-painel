@@ -301,6 +301,14 @@ function carregar(silencioso) {
 }
 
 function render() {
+  try { desenhar(); } catch (e) {
+    $('app').innerHTML = '<div class="aviso vermelho" style="margin-top:20px">⚠️ A tela não conseguiu abrir os dados. ' +
+      (estado.dados && estado.dados.perfil === 'admin' && !estado.dados.alertas
+        ? 'O Apps Script ainda está na versão antiga: publique a <b>Nova versão</b> (Implantar → Gerenciar implantações → lápis).'
+        : 'Recarregue a página; se continuar, avise o escritório.') + '<br><small>' + esc(e && e.message) + '</small></div>';
+  }
+}
+function desenhar() {
   var d = estado.dados; if (!d) return;
   $('sair').style.display = '';
   var titulo = esc(d.dia) + '<br><em>' + esc(d.data) + '</em>';
