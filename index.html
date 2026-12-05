@@ -92,6 +92,17 @@
   .s-conferir { background: #EEF0F0; color: #3E4E4E; }
   .s-ocupado { background: var(--azul-bg); color: var(--azul); }
   .s-limpo { background: var(--ok-bg); color: var(--ok); }
+  .s-arrumacao { background: #EDE3F6; color: #5B2C8F; }
+  .s-arrumado { background: #CFE8D8; color: #0E4F2C; }
+  .dica { margin-top: 10px; font-size: 13.5px; font-weight: 600; color: #5B2C8F; background: #F5EFFA; border-radius: 12px; padding: 8px 12px; }
+  .codigos span.arr { background: #EDE3F6; color: #5B2C8F; }
+  .nao-salvo { color: var(--ouro-esc); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  .barra-salvar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: var(--verde); color: #fff;
+    box-shadow: 0 -8px 24px rgba(0,55,56,.25); }
+  .barra-salvar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 70px; font-size: 14px; font-weight: 600; }
+  .barra-salvar .acoes { display: flex; align-items: center; gap: 12px; }
+  .claro-link { color: #F6D9A8; }
+  .btn-salvar { width: auto; margin: 0; padding: 11px 26px; }
   .s-inativo { background: #F1F1EE; color: #80868B; }
   .tag { display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 600; background: var(--azul-bg); color: var(--azul); padding: 2px 9px; border-radius: 100px; margin-left: 4px; }
 
@@ -197,7 +208,7 @@
 <div class="toast" id="toast"><span id="toast-txt"></span><button id="toast-btn"></button></div>
 
 <script>
-var estado = { token: null, dados: null, aba: null, confirmando: null, ocupado: null, busca: '' };
+var estado = { token: null, dados: null, aba: null, confirmando: null, tipoConf: null, ocupado: null, busca: '', pend: {} };
 var DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
 var CHAVE = 'keysLimpezaToken';
 
@@ -227,6 +238,7 @@ function chamar(fn, args, ok) {
 
 function classeStatus(s) {
   return { 'Troca hoje': 's-troca', 'Saída hoje': 's-saida', 'Limpeza pendente': 's-pendente', 'A conferir': 's-conferir',
+    'Arrumação pendente': 's-arrumacao', 'Arrumado': 's-arrumado',
     'Ocupado': 's-ocupado', 'Limpo': 's-limpo', 'Inativo no Stays': 's-inativo' }[s] || 's-conferir';
 }
 function selo(texto, status) { return '<span class="selo ' + classeStatus(status || texto) + '">' + esc(texto) + '</span>'; }
@@ -286,7 +298,7 @@ function telaLoginErro(msg) {
 
 function sair() {
   if (estado.token) chamar('siteSair', [estado.token], function () {});
-  estado.token = null; estado.dados = null; estado.aba = null; salvarToken(null);
+  estado.token = null; estado.dados = null; estado.aba = null; estado.pend = {}; salvarToken(null);
   telaLogin();
 }
 
@@ -303,7 +315,7 @@ function carregar(silencioso) {
 function render() {
   try { desenhar(); } catch (e) {
     $('app').innerHTML = '<div class="aviso vermelho" style="margin-top:20px">⚠️ A tela não conseguiu abrir os dados. ' +
-      (estado.dados && estado.dados.perfil === 'admin' && !estado.dados.alertas
+      (estado.dados && estado.dados.limite === undefined
         ? 'O Apps Script ainda está na versão antiga: publique a <b>Nova versão</b> (Implantar → Gerenciar implantações → lápis).'
         : 'Recarregue a página; se continuar, avise o escritório.') + '<br><small>' + esc(e && e.message) + '</small></div>';
   }
@@ -318,10 +330,10 @@ function desenhar() {
 
   if (d.perfil === 'admin') {
     cabecalho('Administrativo · Check-ins diários', titulo, sub,
-      [[d.resumo.fazer, 'A limpar'], [d.resumo.checkins, 'Check-ins'], [d.resumo.ocupados, 'Ocupados'], [d.resumo.limpos, 'Limpos']]);
-    var abas = [['hoje', 'Hoje'], ['limpar', 'Limpezas'], ['checkins', 'Check-ins'], ['todos', 'Todos'], ['ajustes', 'Ajustes']];
+      [[d.resumo.fazer, 'A fazer'], [d.resumo.checkins, 'Check-ins'], [d.resumo.ocupados, 'Ocupados'], [d.resumo.limpos, 'Prontos']]);
+    var abas = [['hoje', 'Hoje'], ['limpar', 'A fazer'], ['checkins', 'Check-ins'], ['todos', 'Todos'], ['ajustes', 'Ajustes']];
     if (!abas.some(function (a) { return a[0] === estado.aba; })) estado.aba = 'hoje';
-    if (d.resumo.checkinsSujos) h += '<div class="aviso">🛬 ' + d.resumo.checkinsSujos + ' check-in(s) hoje ainda sem limpeza confirmada.</div>';
+    if (d.resumo.checkinsSujos) h += '<div class="aviso">🛬 ' + d.resumo.checkinsSujos + ' check-in(s) hoje ainda não pronto(s): falta limpeza ou enxoval.</div>';
     h += '<div class="abas"><div class="trilho">' + abas.map(function (a) {
       return '<button data-aba="' + a[0] + '" class="' + (estado.aba === a[0] ? 'ativa' : '') + '">' + a[1] + '</button>';
     }).join('') + '</div></div>';
@@ -336,6 +348,7 @@ function desenhar() {
     h += telaMinhas(d);
   }
   h += '<div class="rodape">Keys · Ipanema · Leblon · Copacabana</div>';
+  if (d.perfil === 'admin') h += barraSalvar();
   $('app').innerHTML = h;
   var busca = $('busca');
   if (busca) { busca.value = estado.busca; busca.oninput = function () { estado.busca = busca.value; filtrar(); }; filtrar(); }
@@ -364,14 +377,33 @@ function linhaHospedes(x) {
   if (x.semReserva) return 'Sem reserva futura: confirme as toalhas com o escritório';
   return (x.hospedes || '?') + ' hósp. · ' + (x.noites || '?') + ' noite(s)' + (x.longa ? '<span class="tag">estadia longa</span>' : '');
 }
-function botoes(x, textoBotao, classeBotao) {
+function botoes(x, texto, classe) {
+  var cod = esc(x.codigo);
   if (estado.ocupado === x.codigo) return '<button class="btn" disabled>Salvando…</button>';
   if (estado.confirmando === x.codigo) {
-    return '<div class="pergunta">Confirma que ' + esc(x.codigo) + ' está limpo e pronto?</div>' +
-      '<div class="dupla"><button class="btn claro" data-acao="cancelar">Cancelar</button>' +
-      '<button class="btn ouro" data-acao="confirmar" data-cod="' + esc(x.codigo) + '">Sim, está limpo</button></div>';
+    var cancelar = '<button class="btn claro" data-acao="cancelar">Cancelar</button>';
+    if (estado.tipoConf === 'arrumar') {
+      return '<div class="pergunta">O enxoval de ' + cod + ' já está no imóvel?</div>' +
+        '<div class="dupla">' + cancelar + '<button class="btn ouro" data-acao="arrumar" data-cod="' + cod + '">Sim, arrumado</button></div>';
+    }
+    if (x.temEntrada) {
+      return '<div class="pergunta">' + cod + ' está limpo. Já deixou o enxoval da próxima reserva?</div>' +
+        '<div class="dupla"><button class="btn claro" data-acao="limpo" data-cod="' + cod + '">Só limpo</button>' +
+        '<button class="btn ouro" data-acao="limpo-arrumado" data-cod="' + cod + '">Limpo e arrumado</button></div>' +
+        '<div style="text-align:center"><button class="link" data-acao="cancelar">Cancelar</button></div>';
+    }
+    return '<div class="pergunta">Confirma que ' + cod + ' está limpo?</div>' +
+      '<div class="dupla">' + cancelar + '<button class="btn ouro" data-acao="limpo" data-cod="' + cod + '">Sim, está limpo</button></div>';
   }
-  return '<button class="btn' + (classeBotao ? ' ' + classeBotao : '') + '" data-acao="marcar" data-cod="' + esc(x.codigo) + '">' + textoBotao + '</button>';
+  if (x.podeMarcar) return '<button class="btn' + (classe ? ' ' + classe : '') + '" data-acao="marcar" data-cod="' + cod + '">' + (texto || 'Marcar como limpo') + '</button>';
+  if (x.podeArrumar) return '<button class="btn ouro" data-acao="marcar-arrumar" data-cod="' + cod + '">Marcar como arrumado</button>';
+  return '';
+}
+
+function linhaFeito(x, d) {
+  if (!x.fez) return '';
+  return '<div class="feito-linha"><span>✅ ' + esc(x.fez) + ' às ' + esc(x.fezEm) + (x.por && x.por !== d.nome ? ' · ' + esc(x.por) : '') + '</span>' +
+    (x.podeDesfazer ? '<button class="link" data-acao="desfazer" data-cod="' + esc(x.codigo) + '">Desfazer</button>' : '') + '</div>';
 }
 
 // ---------- funcionária ----------
@@ -379,38 +411,51 @@ function telaMinhas(d) {
   var h = '';
   if (!d.minhas.length && d.folgaHoje) {
     return h + secao('Escala', 'Hoje é sua <em>folga</em>') +
-      '<div class="vazio"><b>Bom descanso!</b>Você não está escalada hoje. Se o escritório mudar a escala, suas limpezas aparecem aqui.</div>';
+      '<div class="vazio"><b>Bom descanso!</b>Você não está escalada hoje. Se o escritório mudar a escala, suas tarefas aparecem aqui.</div>';
   }
   if (!d.minhas.length) {
-    return h + secao('Roteiro de hoje', 'Suas <em>limpezas</em>') +
-      '<div class="vazio"><b>Nada designado ainda</b>Assim que o escritório distribuir as limpezas de hoje, elas aparecem aqui. A página atualiza sozinha.</div>';
+    return h + secao('Roteiro de hoje', 'Suas <em>tarefas</em>') +
+      '<div class="vazio"><b>Nada designado ainda</b>Assim que o escritório distribuir as tarefas de hoje, elas aparecem aqui. A página atualiza sozinha.</div>';
   }
   h += secao('O que levar hoje', 'Seu <em>enxoval</em>', d.minhas.length + ' imóve' + (d.minhas.length > 1 ? 'is' : 'l'));
-  h += quadroEnxoval(d.materiais, 'Total do dia', 'Para <em>todas</em> as suas limpezas', d);
-  h += secao('Roteiro de hoje', 'Suas <em>limpezas</em>', d.resumo.feitos + ' de ' + d.resumo.total + ' feitas');
+  h += quadroEnxoval(d.materiais, 'Total do dia', 'Para <em>todas</em> as suas tarefas', d);
+  h += secao('Roteiro de hoje', 'Suas <em>tarefas</em>', d.resumo.feitos + ' de ' + d.resumo.total + ' feitas');
+  h += '<p class="obs" style="margin:-4px 0 10px">Na ordem de prioridade: primeiro o enxoval que falta, depois as limpezas com hóspede chegando hoje.</p>';
   d.minhas.forEach(function (x, i) {
-    var feito = !!x.limpoEm;
-    h += '<div class="cartao' + (feito ? ' feito' : (x.status === 'Troca hoje' ? ' urgente' : '')) + '">' +
+    var feito = x.feito;
+    h += '<div class="cartao' + (feito ? ' feito' : (x.prioridade <= 2 ? ' urgente' : '')) + '">' +
       '<div class="cabeca"><span class="num">' + dois(i) + '</span><div class="meio">' +
-      '<div class="linha1"><span class="cod">' + esc(x.codigo) + '</span>' + (feito ? selo('Limpo', 'Limpo') : selo(x.status)) + '</div>' +
+      '<div class="linha1"><span class="cod">' + esc(x.codigo) + '</span>' + selo(x.status) + '</div>' +
       (x.endereco ? '<div class="end">' + esc(x.endereco) + '</div>' : '') +
       (x.origem === 'Cobertura' && x.titular ? '<span class="origem cob">cobrindo folga de ' + esc(x.titular) + '</span>' : '') + '</div></div>' +
       '<div class="info">' + linhaEntrada(x) + '<br><span style="color:var(--suave)">' + linhaHospedes(x) + '</span></div>';
-    if (!feito) h += '<div class="rotulo">Leve para este imóvel</div>' + mini(x.materiais);
-    if (feito) {
-      h += '<div class="feito-linha"><span>✅ Limpo às ' + esc(x.limpoEm) + (x.por && x.por !== d.nome ? ' · ' + esc(x.por) : '') + '</span>' +
-        (x.podeDesfazer ? '<button class="link" data-acao="desfazer" data-cod="' + esc(x.codigo) + '">Desfazer</button>' : '') + '</div>';
-    } else if (x.podeMarcar) {
-      h += botoes(x, 'Marcar como limpo');
-    } else {
-      h += '<p class="obs">Status "' + esc(x.status) + '": ainda não dá para marcar. Fale com o escritório.</p>';
-    }
+    if (x.status === 'Arrumação pendente') h += '<div class="dica">🧺 Já está limpo: falta só colocar o enxoval.</div>';
+    if (!feito && x.temEntrada && (x.podeMarcar || x.podeArrumar)) h += '<div class="rotulo">Enxoval para este imóvel</div>' + mini(x.materiais);
+    h += linhaFeito(x, d);
+    if (!feito && (x.podeMarcar || x.podeArrumar)) h += botoes(x);
+    else if (feito && x.podeArrumar) {
+      h += estado.confirmando === x.codigo ? botoes(x)
+        : '<div style="text-align:center"><button class="link" data-acao="marcar-arrumar" data-cod="' + esc(x.codigo) + '">Já deixar o enxoval da próxima reserva</button></div>';
+    } else if (!feito) h += '<p class="obs">Status "' + esc(x.status) + '": ainda não dá para marcar. Fale com o escritório.</p>';
     h += '</div>';
   });
   return h;
 }
 
-// ---------- escritório ----------
+// ---------- escritório: alterações ficam na tela até clicar em Salvar ----------
+function qtdPend() { return Object.keys(estado.pend).length; }
+function escaladaVis(p) { var e = estado.pend['escala|' + p.nome]; return e ? e.trabalha : p.escalada; }
+function folgasVis(p) { var e = estado.pend['folgas|' + p.nome]; return e ? e.dias : p.folgas; }
+function titularVis(t) { var e = estado.pend['titular|' + t.codigo]; return e ? e.nome : t.titular; }
+function designadaVis(x) { var e = estado.pend['designar|' + x.codigo]; return e ? e.nome : x.designada; }
+function escaladasVis(d) { return d.escala.filter(escaladaVis).map(function (p) { return p.nome; }); }
+function ordenarDias(l) { return ORDEM_DIAS.filter(function (k) { return l.indexOf(k) >= 0; }); }
+function mudar(chave, item, novo, original) {
+  if (String(novo) === String(original)) delete estado.pend[chave]; else estado.pend[chave] = item;
+  render();
+}
+function naoSalvo(chave) { return estado.pend[chave] ? ' <b class="nao-salvo">não salvo</b>' : ''; }
+
 function nomesDias(lista) { return ORDEM_DIAS.filter(function (k) { return lista.indexOf(k) >= 0; }).map(function (k) { return DIAS[k]; }).join(', '); }
 function seloOrigem(x) {
   if (!x.designada) return '';
@@ -422,43 +467,52 @@ function seloOrigem(x) {
 }
 
 function telaHoje(d) {
-  var h = '', a = d.alertas;
+  var h = '', a = d.alertas, trava = estado.ocupado === 'salvar' ? ' disabled' : '';
+  var escaladas = escaladasVis(d);
   if (!d.escaladas.length && d.escala.length) {
     h += '<div class="aviso vermelho">⚠️ <b>Ninguém escalado hoje.</b> ' + (a.semNinguem.length ? a.semNinguem.length + ' imóvel(is) sem designação. ' : '') +
-      'Marque quem trabalha na escala abaixo.</div>';
+      'Marque quem trabalha na escala abaixo e salve.</div>';
   } else if (a.semNinguem.length) {
-    h += '<div class="aviso vermelho">⚠️ Sem designação: ' + esc(a.semNinguem.join(', ')) + '.</div>';
+    h += '<div class="aviso vermelho">⚠️ Sem designação: <b>' + esc(a.semNinguem.join(', ')) + '</b>.' +
+      (a.todasCheias ? ' Todas as escaladas já estão com ' + d.limite + ' imóveis. Para passar do limite, escolha alguém à mão na lista abaixo.' : '') + '</div>';
+  }
+  if (a.acimaLimite && a.acimaLimite.length) {
+    h += '<div class="aviso">📌 Acima do limite de ' + d.limite + ' (escolha do escritório): ' +
+      a.acimaLimite.map(function (p) { return esc(p.nome) + ' (' + p.total + ')'; }).join(', ') + '.</div>';
   }
   if (a.coberturas.length) {
-    h += '<div class="aviso">🔁 <b>Titular de folga:</b> estes imóveis foram para quem está escalada. Confira e, se quiser, troque ou deixe em standby na lista abaixo.<ul>' +
+    h += '<div class="aviso">🔁 <b>Titular de folga ou sem vaga:</b> estes imóveis foram para outra pessoa. Confira e, se quiser, troque abaixo.<ul>' +
       a.coberturas.map(function (c) { return '<li><b>' + esc(c.codigo) + '</b>: ' + esc(c.titular) + ' → ' + esc(c.para) + '</li>'; }).join('') + '</ul></div>';
   }
   if (a.standby.length) h += '<div class="aviso">⏸ Em standby: ' + esc(a.standby.join(', ')) + '.</div>';
 
-  h += secao('Escala de hoje', 'Quem <em>trabalha</em>', d.escaladas.length + ' escalada' + (d.escaladas.length === 1 ? '' : 's'));
+  h += secao('Escala de hoje', 'Quem <em>trabalha</em>', escaladas.length + ' escalada' + (escaladas.length === 1 ? '' : 's'));
   if (!d.escala.length) {
     return h + '<div class="vazio"><b>Sem equipe de limpeza</b>Cadastre as funcionárias na aba Equipe da planilha, com Função “Limpeza”, Ativa marcada e um PIN.</div>';
   }
   h += '<div class="lista">';
   d.escala.forEach(function (p) {
-    var trava = estado.ocupado ? ' disabled' : '';
+    var trab = escaladaVis(p);
     h += '<div class="lin"><span class="esq"><b>' + esc(p.nome) + '</b>' + (p.temPin ? '' : ' <span class="end">sem PIN</span>') +
       '<br><span class="end">' + (p.folgas.length ? 'Folga fixa: ' + esc(nomesDias(p.folgas)) : 'Sem folga fixa cadastrada') +
-      (p.alterada ? ' · <b style="color:var(--ouro-esc)">alterado hoje</b>' : '') + '</span></span>' +
-      '<span class="seg"><button class="trab' + (p.escalada ? ' on' : '') + '" data-escala="' + esc(p.nome) + '" data-trab="1"' + trava + '>Trabalha</button>' +
-      '<button class="folga' + (p.escalada ? '' : ' on') + '" data-escala="' + esc(p.nome) + '" data-trab="0"' + trava + '>Folga</button></span></div>';
+      (p.alterada ? ' · <b style="color:var(--ouro-esc)">alterado hoje</b>' : '') + naoSalvo('escala|' + p.nome) + '</span></span>' +
+      '<span class="seg"><button class="trab' + (trab ? ' on' : '') + '" data-escala="' + esc(p.nome) + '" data-trab="1"' + trava + '>Trabalha</button>' +
+      '<button class="folga' + (trab ? '' : ' on') + '" data-escala="' + esc(p.nome) + '" data-trab="0"' + trava + '>Folga</button></span></div>';
   });
-  h += '</div><p class="obs">Ao mudar alguém para folga, os imóveis dela vão para quem está escalada. Ao voltar, os imóveis de que ela é titular voltam para ela (se ainda não foram limpos).</p>';
+  h += '</div><p class="obs">Faça todas as mudanças e clique em <b>Salvar</b> no fim da tela: o sistema redistribui os imóveis de uma vez.</p>';
 
   var comCarga = d.equipe.filter(function (p) { return p.escalada || p.total; });
   if (comCarga.length) {
-    h += secao('Por funcionária', 'Carga e <em>enxoval</em>');
+    h += secao('Por funcionária', 'Carga e <em>enxoval</em>', 'limite de ' + d.limite + ' por dia');
     comCarga.forEach(function (p) {
-      h += '<div class="pessoa"><div class="linha1"><span class="nome">' + esc(p.nome) + '</span><span class="cont">' +
+      var acima = p.total > d.limite;
+      h += '<div class="pessoa"><div class="linha1"><span class="nome">' + esc(p.nome) + '</span><span class="cont"' + (acima ? ' style="color:var(--urg)"' : '') + '>' +
         (p.escalada ? '' : 'de folga · ') +
-        (p.total ? p.total + ' imóve' + (p.total > 1 ? 'is' : 'l') + ' · ' + p.feitos + ' feito' + (p.feitos === 1 ? '' : 's') : 'nenhum imóvel hoje') + '</span></div>';
+        (p.total ? p.total + '/' + d.limite + ' imóveis · ' + p.feitos + ' feito' + (p.feitos === 1 ? '' : 's') : 'nenhum imóvel hoje') + '</span></div>';
       if (p.total) {
-        h += '<div class="codigos">' + p.codigos.map(function (c) { return '<span class="' + (c.feito ? 'ok' : '') + '">' + (c.feito ? '✓ ' : '') + esc(c.codigo) + '</span>'; }).join('') + '</div>' +
+        h += '<div class="codigos">' + p.codigos.map(function (c) {
+          return '<span class="' + (c.feito ? 'ok' : (c.arrumar ? 'arr' : '')) + '">' + (c.feito ? '✓ ' : (c.arrumar ? '🧺 ' : '')) + esc(c.codigo) + '</span>';
+        }).join('') + '</div>' +
           '<div class="rotulo">Enxoval do dia</div>' + mini(p.materiais.totais.map(function (m) { return { c: m.curto, q: m.qtd }; }));
         if (p.materiais.incompletos.length) h += '<p class="erro-txt">⚠️ Faltam dados de ' + esc(p.materiais.incompletos.join(', ')) + ' (fora do total).</p>';
       }
@@ -467,17 +521,18 @@ function telaHoje(d) {
   }
 
   h += secao('Imóveis do dia', 'Designar <em>um a um</em>', d.distribuir.length);
-  if (!d.distribuir.length) return h + '<div class="vazio"><b>Tudo em ordem</b>Nenhum imóvel precisa de limpeza agora.</div>';
+  if (!d.distribuir.length) return h + '<div class="vazio"><b>Tudo em ordem</b>Nenhum imóvel precisa de limpeza ou arrumação agora.</div>';
   h += '<div class="lista">';
   d.distribuir.forEach(function (x) {
+    var atual = designadaVis(x);
     var ops = '<option value="">↺ Automático</option>' +
-      d.escaladas.map(function (n) { return '<option' + (n === x.designada ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
-      '<option value="Standby"' + (x.designada === 'Standby' ? ' selected' : '') + '>⏸ Standby</option>' +
-      (x.designada && x.designada !== 'Standby' && d.escaladas.indexOf(x.designada) < 0 ? '<option selected>' + esc(x.designada) + ' (folga)</option>' : '');
-    h += '<div class="lin"><span class="esq"><b>' + esc(x.codigo) + '</b><br>' + (x.limpoEm ? selo('Limpo ' + x.limpoEm, 'Limpo') : selo(x.status)) +
+      escaladas.map(function (n) { return '<option' + (n === atual ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
+      '<option value="Standby"' + (atual === 'Standby' ? ' selected' : '') + '>⏸ Standby</option>' +
+      (atual && atual !== 'Standby' && escaladas.indexOf(atual) < 0 ? '<option selected>' + esc(atual) + ' (folga)</option>' : '');
+    h += '<div class="lin"><span class="esq"><b>' + esc(x.codigo) + '</b><br>' + (x.feito ? selo(x.fez + ' ' + x.fezEm, x.status) : selo(x.status)) +
       (x.entradaHoje ? '<br><span class="tag" style="margin:4px 0 0">entra ' + esc(x.horario || 'hoje') + '</span>' : '') +
-      '<br>' + seloOrigem(x) + '</span>' +
-      '<select data-designar="' + esc(x.codigo) + '" class="' + (x.designada ? '' : 'vazio-sel') + '"' + (estado.ocupado ? ' disabled' : '') + '>' + ops + '</select></div>';
+      '<br>' + seloOrigem(x) + naoSalvo('designar|' + x.codigo) + '</span>' +
+      '<select data-designar="' + esc(x.codigo) + '" class="' + (atual ? '' : 'vazio-sel') + '"' + trava + '>' + ops + '</select></div>';
   });
   h += '</div>';
   if (a.conferir) h += '<p class="obs">“A conferir” não entra no automático: designe à mão se precisar.</p>';
@@ -485,37 +540,42 @@ function telaHoje(d) {
 }
 
 function telaAjustes(d) {
+  var trava = estado.ocupado === 'salvar' ? ' disabled' : '';
   var h = secao('Escala 5x2', 'Folgas <em>fixas</em>') +
-    '<p class="obs" style="margin:-4px 0 10px">Toque nos dias de folga de cada funcionária (em dourado). Vale para todas as semanas; exceções do dia ficam na aba Hoje.</p>';
+    '<p class="obs" style="margin:-4px 0 10px">Toque nos dias de folga de cada funcionária (em dourado) e salve. Vale para todas as semanas; exceções do dia ficam na aba Hoje.</p>';
   if (!d.escala.length) h += '<div class="vazio"><b>Sem equipe de limpeza</b>Cadastre as funcionárias na aba Equipe da planilha.</div>';
   d.escala.forEach(function (p) {
+    var folgas = folgasVis(p);
     h += '<div class="pessoa"><div class="linha1"><span class="nome">' + esc(p.nome) + '</span><span class="cont">' +
-      (p.folgas.length === 2 ? '5x2' : '<span style="color:var(--urg)">' + p.folgas.length + ' folga(s)</span>') + '</span></div><div class="dias">' +
+      (folgas.length === 2 ? '5x2' : '<span style="color:var(--urg)">' + folgas.length + ' folga(s)</span>') + naoSalvo('folgas|' + p.nome) + '</span></div><div class="dias">' +
       ORDEM_DIAS.map(function (k) {
-        return '<button class="' + (p.folgas.indexOf(k) >= 0 ? 'folga' : '') + '" data-folga="' + esc(p.nome) + '" data-dia="' + k + '"' + (estado.ocupado ? ' disabled' : '') + '>' + DIAS[k] + '</button>';
+        return '<button class="' + (folgas.indexOf(k) >= 0 ? 'folga' : '') + '" data-folga="' + esc(p.nome) + '" data-dia="' + k + '"' + trava + '>' + DIAS[k] + '</button>';
       }).join('') + '</div></div>';
   });
-  h += secao('Imóveis', 'Funcionária <em>titular</em>', d.titulares.filter(function (t) { return t.titular; }).length + ' de ' + d.titulares.length) +
-    '<p class="obs" style="margin:-4px 0 10px">A titular recebe o imóvel sempre que ele precisar de limpeza e ela estiver escalada.</p><div class="lista">';
+  var comTitular = d.titulares.filter(function (t) { return titularVis(t); }).length;
+  h += secao('Imóveis', 'Funcionária <em>titular</em>', comTitular + ' de ' + d.titulares.length) +
+    '<p class="obs" style="margin:-4px 0 10px">A titular recebe o imóvel sempre que ele precisar de limpeza ou arrumação, se estiver escalada e com vaga (limite de ' + d.limite + ' por dia).</p><div class="lista">';
   var nomes = d.escala.map(function (p) { return p.nome; });
   d.titulares.forEach(function (t) {
-    h += '<div class="lin"><span class="esq"><b>' + esc(t.codigo) + '</b></span><select data-titular="' + esc(t.codigo) + '" class="' + (t.titular ? '' : 'vazio-sel') + '"' + (estado.ocupado ? ' disabled' : '') + '>' +
-      '<option value="">— sem titular —</option>' + nomes.map(function (n) { return '<option' + (n === t.titular ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
-      (t.titular && nomes.indexOf(t.titular) < 0 ? '<option selected>' + esc(t.titular) + '</option>' : '') + '</select></div>';
+    var tit = titularVis(t);
+    h += '<div class="lin"><span class="esq"><b>' + esc(t.codigo) + '</b>' + naoSalvo('titular|' + t.codigo) + '</span><select data-titular="' + esc(t.codigo) + '" class="' + (tit ? '' : 'vazio-sel') + '"' + trava + '>' +
+      '<option value="">— sem titular (rodízio) —</option>' + nomes.map(function (n) { return '<option' + (n === tit ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
+      (tit && nomes.indexOf(tit) < 0 ? '<option selected>' + esc(tit) + '</option>' : '') + '</select></div>';
   });
   return h + '</div>';
 }
 
 function telaLimpar(d) {
-  var h = secao('Situação geral', 'Para <em>limpar</em>', d.fazer.length);
-  if (!d.fazer.length) h += '<div class="vazio"><b>Tudo limpo</b>Nenhuma limpeza pendente.</div>';
+  var h = secao('Situação geral', 'A <em>fazer</em>', d.fazer.length) +
+    '<p class="obs" style="margin:-4px 0 10px">Na ordem de prioridade: arrumação pendente, check-in hoje, check-in em outro dia, sem check-in.</p>';
+  if (!d.fazer.length) h += '<div class="vazio"><b>Tudo pronto</b>Nenhuma limpeza ou arrumação pendente.</div>';
   d.fazer.forEach(function (x) {
-    h += '<div class="cartao' + (x.status === 'Troca hoje' ? ' urgente' : '') + '">' +
+    h += '<div class="cartao' + (x.prioridade <= 2 ? ' urgente' : '') + '">' +
       '<div class="linha1"><span class="cod">' + esc(x.codigo) + '</span>' + selo(x.status) + '</div>' +
       (x.endereco ? '<div class="end">' + esc(x.endereco) + '</div>' : '') +
       '<div class="info">' + linhaEntrada(x) + '</div>' +
       '<span class="pessoa-tag' + (x.designada ? '' : ' vazia') + '">' + (x.designada ? '👤 ' + esc(x.designada) : 'Sem designação') + '</span>' +
-      botoes(x, 'Marcar como limpo') + '</div>';
+      linhaFeito(x, d) + botoes(x) + '</div>';
   });
   if (d.conferir.length) {
     h += secao('Sem saída recente', 'A <em>conferir</em>', d.conferir.length) +
@@ -528,9 +588,9 @@ function telaLimpar(d) {
     });
   }
   if (d.limposHoje.length) {
-    h += secao('Concluídos', 'Limpos <em>hoje</em>', d.limposHoje.length) + '<div class="lista">';
+    h += secao('Concluídos', 'Feitos <em>hoje</em>', d.limposHoje.length) + '<div class="lista">';
     d.limposHoje.forEach(function (x) {
-      h += '<div class="lin"><span>✅ <b>' + esc(x.codigo) + '</b> <span class="end">' + esc(x.hora) + ' · ' + esc(x.por) + '</span></span>' +
+      h += '<div class="lin"><span>✅ <b>' + esc(x.codigo) + '</b> <span class="end">' + esc(x.oque || 'Limpo') + ' · ' + esc(x.hora) + (x.por ? ' · ' + esc(x.por) : '') + '</span></span>' +
         (x.podeDesfazer ? '<button class="link" data-acao="desfazer" data-cod="' + esc(x.codigo) + '">Desfazer</button>' : '') + '</div>';
     });
     h += '</div>';
@@ -542,9 +602,9 @@ function telaCheckins(d) {
   var h = secao('Chegadas', 'Check-ins de <em>hoje</em>', d.checkins.length);
   if (!d.checkins.length) return h + '<div class="vazio"><b>Sem chegadas</b>Nenhum check-in hoje.</div>';
   d.checkins.forEach(function (x) {
-    var pronto = x.status === 'Limpo';
+    var pronto = x.status === 'Arrumado';
     h += '<div class="cartao' + (pronto ? '' : ' urgente') + '">' +
-      '<div class="linha1"><span class="cod">' + esc(x.codigo) + '</span>' + (pronto ? selo('Pronto para receber', 'Limpo') : selo(x.status)) + '</div>' +
+      '<div class="linha1"><span class="cod">' + esc(x.codigo) + '</span>' + (pronto ? selo('Pronto para receber', 'Arrumado') : selo(x.status)) + '</div>' +
       (x.endereco ? '<div class="end">' + esc(x.endereco) + '</div>' : '') +
       '<div class="info">🕑 <b>' + (x.horario ? esc(x.horario) : 'horário não informado') + '</b> · ' + linhaHospedes(x) + '</div>' +
       (x.designada ? '<span class="pessoa-tag">👤 ' + esc(x.designada) + '</span>' : '') +
@@ -580,33 +640,37 @@ function filtrar() {
 }
 
 // ---------- ações ----------
-$('sair').onclick = sair;
+$('sair').onclick = function () {
+  if (qtdPend() && !confirm('Há alterações não salvas. Sair mesmo assim?')) return;
+  sair();
+};
+function acharPessoa(nome) { return estado.dados.escala.filter(function (x) { return x.nome === nome; })[0]; }
+function acharItem(lista, cod) { return (estado.dados[lista] || []).filter(function (x) { return x.codigo === cod; })[0]; }
+
 document.addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.getAttribute('data-aba')) { estado.aba = b.getAttribute('data-aba'); estado.confirmando = null; render(); window.scrollTo(0, 0); return; }
-  if (b.getAttribute('data-escala')) {
+  if (b.hasAttribute('data-escala')) {
     var nome = b.getAttribute('data-escala'), trab = b.getAttribute('data-trab') === '1';
-    acaoAdmin('siteEscalaHoje', [nome, trab], nome + (trab ? ' trabalha hoje' : ' está de folga hoje')); return;
+    mudar('escala|' + nome, { tipo: 'escala', nome: nome, trabalha: trab }, trab, acharPessoa(nome).escalada); return;
   }
-  if (b.getAttribute('data-folga')) {
+  if (b.hasAttribute('data-folga')) {
     var pessoa = b.getAttribute('data-folga'), dia = Number(b.getAttribute('data-dia'));
-    var p = estado.dados.escala.filter(function (x) { return x.nome === pessoa; })[0];
-    var lista = p.folgas.slice(), k = lista.indexOf(dia);
+    var p = acharPessoa(pessoa);
+    var lista = folgasVis(p).slice(), k = lista.indexOf(dia);
     if (k >= 0) lista.splice(k, 1); else lista.push(dia);
-    acaoAdmin('siteSalvarFolgas', [pessoa, lista], 'Folgas de ' + pessoa + ': ' + (nomesDias(lista) || 'nenhuma')); return;
+    lista = ordenarDias(lista);
+    mudar('folgas|' + pessoa, { tipo: 'folgas', nome: pessoa, dias: lista }, lista.join(','), ordenarDias(p.folgas).join(',')); return;
   }
   var acao = b.getAttribute('data-acao'), cod = b.getAttribute('data-cod');
-  if (acao === 'marcar') { estado.confirmando = cod; render(); }
+  if (acao === 'salvar') { salvarPendentes(); return; }
+  if (acao === 'descartar') { estado.pend = {}; render(); return; }
+  if (acao === 'marcar') { estado.confirmando = cod; estado.tipoConf = 'limpar'; render(); }
+  if (acao === 'marcar-arrumar') { estado.confirmando = cod; estado.tipoConf = 'arrumar'; render(); }
   if (acao === 'cancelar') { estado.confirmando = null; render(); }
-  if (acao === 'confirmar') {
-    estado.confirmando = null; estado.ocupado = cod; render();
-    chamar('siteMarcarLimpo', [estado.token, cod], function (r) {
-      estado.ocupado = null;
-      if (!r.ok) { if (r.sair) return sair(); mostrarToast(r.erro, null); render(); return; }
-      estado.dados = r.dados; render();
-      mostrarToast(r.aviso || ('✅ ' + cod + ' marcado como limpo'), r.aviso ? null : cod);
-    });
-  }
+  if (acao === 'limpo') servico('siteMarcarLimpo', [estado.token, cod, false], cod, '✅ ' + cod + ' marcado como limpo');
+  if (acao === 'limpo-arrumado') servico('siteMarcarLimpo', [estado.token, cod, true], cod, '✅ ' + cod + ' limpo e arrumado');
+  if (acao === 'arrumar') servico('siteMarcarArrumado', [estado.token, cod], cod, '🧺 ' + cod + ' arrumado');
   if (acao === 'desfazer') {
     chamar('siteDesfazer', [estado.token, cod], function (r) {
       if (!r.ok) { if (r.sair) return sair(); mostrarToast(r.erro, null); return; }
@@ -616,23 +680,50 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('change', function (e) {
   var s = e.target; if (!s.getAttribute) return;
-  var cod = s.getAttribute('data-designar') || s.getAttribute('data-titular'); if (!cod) return;
-  var nome = s.value;
-  if (s.getAttribute('data-designar')) {
-    acaoAdmin('siteDesignar', [cod, nome], nome === 'Standby' ? '⏸ ' + cod + ' em standby' : (nome ? '👤 ' + cod + ' → ' + nome : '↺ ' + cod + ' voltou para o automático'));
-  } else {
-    acaoAdmin('siteDefinirTitular', [cod, nome], nome ? 'Titular de ' + cod + ': ' + nome : cod + ' ficou sem titular');
+  var cd = s.getAttribute('data-designar'), ct = s.getAttribute('data-titular');
+  if (cd) {
+    var x = acharItem('distribuir', cd);
+    mudar('designar|' + cd, { tipo: 'designar', codigo: cd, nome: s.value }, s.value, x ? x.designada : '');
+  } else if (ct) {
+    var t = acharItem('titulares', ct);
+    mudar('titular|' + ct, { tipo: 'titular', codigo: ct, nome: s.value }, s.value, t ? t.titular : '');
   }
 });
 
-// ações do escritório: trava a tela, chama, redesenha e avisa
-function acaoAdmin(fn, args, mensagem) {
-  estado.ocupado = fn; render();
-  chamar(fn, [estado.token].concat(args), function (r) {
+// limpo / arrumado: trava só o cartão, chama e redesenha
+function servico(fn, args, cod, mensagem) {
+  estado.confirmando = null; estado.ocupado = cod; render();
+  chamar(fn, args, function (r) {
     estado.ocupado = null;
     if (!r.ok) { if (r.sair) return sair(); mostrarToast(r.erro, null); render(); return; }
-    estado.dados = r.dados; render(); mostrarToast(mensagem, null);
+    estado.dados = r.dados; render();
+    mostrarToast(r.aviso || mensagem, r.aviso ? null : cod);
   });
+}
+
+// escritório: manda todas as alterações de uma vez (escala antes das designações)
+function salvarPendentes() {
+  var ordemTipo = { escala: 1, folgas: 2, titular: 3, designar: 4 };
+  var lista = Object.keys(estado.pend).map(function (k) { return estado.pend[k]; })
+    .sort(function (a, b) { return ordemTipo[a.tipo] - ordemTipo[b.tipo]; });
+  if (!lista.length) return;
+  estado.ocupado = 'salvar'; render();
+  chamar('siteSalvarAlteracoes', [estado.token, lista], function (r) {
+    estado.ocupado = null;
+    if (!r.ok) { if (r.sair) return sair(); mostrarToast(r.erro, null); render(); return; }
+    estado.pend = {}; estado.dados = r.dados; render();
+    mostrarToast(r.avisos && r.avisos.length ? '⚠️ Salvo, com avisos: ' + r.avisos.join(' · ')
+      : '✅ ' + lista.length + (lista.length === 1 ? ' alteração salva' : ' alterações salvas'), null);
+  });
+}
+
+function barraSalvar() {
+  var n = qtdPend();
+  if (!n) return '';
+  var salvando = estado.ocupado === 'salvar';
+  return '<div class="barra-salvar"><div class="wrap"><span>' + n + (n === 1 ? ' alteração não salva' : ' alterações não salvas') + '</span>' +
+    '<span class="acoes"><button class="link claro-link" data-acao="descartar"' + (salvando ? ' disabled' : '') + '>Descartar</button>' +
+    '<button class="btn ouro btn-salvar" data-acao="salvar"' + (salvando ? ' disabled' : '') + '>' + (salvando ? 'Salvando…' : 'Salvar') + '</button></span></div></div>';
 }
 
 var toastTimer = null;
@@ -641,15 +732,20 @@ function mostrarToast(texto, codDesfazer) {
   var btn = $('toast-btn');
   if (codDesfazer) { btn.style.display = ''; btn.textContent = 'Desfazer'; btn.setAttribute('data-acao', 'desfazer'); btn.setAttribute('data-cod', codDesfazer); }
   else btn.style.display = 'none';
+  $('toast').style.bottom = qtdPend() ? '86px' : '20px';
   $('toast').style.display = 'flex';
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { $('toast').style.display = 'none'; }, 7000);
 }
 
 // atualização automática a cada minuto, e ao voltar para a tela
-function podeAtualizar() { return document.visibilityState === 'visible' && estado.token && estado.dados && !estado.confirmando && !estado.ocupado; }
+// (não atualiza com alteração por salvar, para não apagar o que foi feito)
+function podeAtualizar() {
+  return document.visibilityState === 'visible' && estado.token && estado.dados && !estado.confirmando && !estado.ocupado && !qtdPend();
+}
 setInterval(function () { if (podeAtualizar()) carregar(true); }, 60000);
 document.addEventListener('visibilitychange', function () { if (podeAtualizar()) carregar(true); });
+window.addEventListener('beforeunload', function (e) { if (qtdPend()) { e.preventDefault(); e.returnValue = ''; } });
 
 // início
 estado.token = lerToken();
